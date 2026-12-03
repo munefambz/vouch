@@ -13,7 +13,7 @@ from werkzeug.utils import secure_filename
 from ..ai.client import CaimexError
 from ..ai.documents import extract_document_metadata, parse_expiry
 from ..extensions import db
-from ..models import BusinessDocument, DocumentCategory, utcnow
+from ..models import BusinessDocument, BusinessMember, DocumentCategory, utcnow
 from ..services.audit import audit
 from ..services.files import UploadError, save_upload
 from .helpers import business_required, current_business, parse_date
@@ -108,10 +108,14 @@ def upload():
 @login_required
 @business_required
 def verify(doc_id: int):
-    if current_user.role != "admin":
+    business = current_business()
+    is_owner = db.session.query(BusinessMember).filter_by(
+        business_id=business.id, user_id=current_user.id, role="owner"
+    ).first() is not None
+    if current_user.role != "admin" and not is_owner:
         abort(403)
     doc = db.session.get(BusinessDocument, doc_id)
-    if not doc or doc.business_id != current_business().id:
+    if not doc or doc.business_id != business.id:
         abort(404)
     decision = request.form.get("decision", "verified")
     doc.verification_status = "verified" if decision == "verified" else "rejected"
