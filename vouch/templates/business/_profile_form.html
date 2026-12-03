@@ -22,20 +22,28 @@
           <span>{{ opt }}</span>
         </label>
       {% endfor %}
-      <label class="pick-pill {{ 'selected' if has_other }}">
+      {% for opt in custom %}
+        <label class="pick-pill selected">
+          <input type="{{ 'radio' if mode == 'single' else 'checkbox' }}"
+                 name="_pick_{{ field }}"
+                 value="{{ opt }}"
+                 checked>
+          <span>{{ opt }}</span>
+        </label>
+      {% endfor %}
+      <label class="pick-pill">
         <input type="{{ 'radio' if mode == 'single' else 'checkbox' }}"
                name="_pick_{{ field }}"
                value="__other__"
-               data-other-toggle
-               {% if has_other %}checked{% endif %}>
+               data-other-toggle>
         <span>+ Other</span>
       </label>
     </div>
-    <div class="pick-other-wrap" data-other-box="{{ field }}" {% if not has_other %}hidden{% endif %}>
+    <div class="pick-other-wrap" data-other-box="{{ field }}" hidden>
       <input type="text"
              data-other-input="{{ field }}"
-             placeholder="{{ other_placeholder }}"
-             value="{{ custom|join(', ') }}">
+             placeholder="{{ other_placeholder }}">
+      <button type="button" class="btn btn-sm" data-other-add="{{ field }}">Add</button>
     </div>
   </div>
 {% endmacro %}

@@ -278,10 +278,13 @@
   // Option picker pills (+ Other) for onboarding & business profile
   $$("[data-pick-field]").forEach((group) => {
     const field = group.dataset.pickField;
+    const mode = group.dataset.pickMode || "multi";
     const hiddenInput = group.querySelector(`input[type="hidden"][name="${field}"]`);
     const otherToggle = group.querySelector("[data-other-toggle]");
+    const otherPill = otherToggle?.closest(".pick-pill");
     const otherBox = document.querySelector(`[data-other-box="${field}"]`);
     const otherInput = document.querySelector(`[data-other-input="${field}"]`);
+    const otherAddBtn = document.querySelector(`[data-other-add="${field}"]`);
 
     function syncPicker() {
       const selected = [];
@@ -295,15 +298,61 @@
       });
       if (otherToggle && otherBox) {
         otherBox.hidden = !otherToggle.checked;
-        if (otherToggle.checked && otherInput) {
-          const custom = otherInput.value
+        if (otherToggle.checked && otherInput && otherInput.value.trim()) {
+          otherInput.value
             .split(",")
             .map((s) => s.trim())
-            .filter(Boolean);
-          selected.push(...custom);
+            .filter(Boolean)
+            .forEach((v) => {
+              if (!selected.includes(v)) selected.push(v);
+            });
         }
       }
       if (hiddenInput) hiddenInput.value = selected.join(", ");
+    }
+
+    function addCustomEntries() {
+      if (!otherInput) return;
+      const items = otherInput.value
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!items.length) return;
+
+      items.forEach((val) => {
+        const existing = Array.from(group.querySelectorAll('input[type="checkbox"], input[type="radio"]'))
+          .find((i) => i.value.toLowerCase() === val.toLowerCase());
+        if (existing) {
+          existing.checked = true;
+          return;
+        }
+        if (mode === "single") {
+          group.querySelectorAll('input[type="radio"]').forEach((r) => { r.checked = false; });
+        }
+        const label = document.createElement("label");
+        label.className = "pick-pill selected";
+        const inp = document.createElement("input");
+        inp.type = mode === "single" ? "radio" : "checkbox";
+        inp.name = `_pick_${field}`;
+        inp.value = val;
+        inp.checked = true;
+        const span = document.createElement("span");
+        span.textContent = val;
+        label.appendChild(inp);
+        label.appendChild(span);
+        if (otherPill) {
+          group.insertBefore(label, otherPill);
+        } else {
+          group.appendChild(label);
+        }
+      });
+
+      otherInput.value = "";
+      if (mode === "single" && otherToggle) {
+        otherToggle.checked = false;
+      }
+      syncPicker();
+      otherInput.focus();
     }
 
     group.addEventListener("change", (event) => {
@@ -313,6 +362,14 @@
       }
     });
     otherInput?.addEventListener("input", syncPicker);
+    otherInput?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.stopPropagation();
+        addCustomEntries();
+      }
+    });
+    otherAddBtn?.addEventListener("click", addCustomEntries);
     syncPicker();
   });
 
@@ -321,13 +378,6 @@
     form.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && event.target.tagName === "INPUT" && event.target.type !== "submit") {
         event.preventDefault();
-        if (event.target.matches("[data-other-input]")) {
-          const val = event.target.value.trim();
-          if (val && !val.endsWith(",")) {
-            event.target.value = val + ", ";
-            event.target.dispatchEvent(new Event("input", { bubbles: true }));
-          }
-        }
       }
     });
   });

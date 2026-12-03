@@ -863,6 +863,12 @@ textarea { min-height: 104px; resize: vertical; }
 }
 .pick-other-wrap {
   margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pick-other-wrap[hidden] {
+  display: none !important;
 }
 
 /* ---------- Badges, alerts, stats ---------- */
