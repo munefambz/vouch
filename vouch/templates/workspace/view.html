@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}Bid workspace{% endblock %}
+{% block topbar %}Bid workspace{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Tender preparation</div><h1 style="margin-top:4px">{{ workspace.tender.title }}</h1>
+  <p>{{ workspace.tender.procuring_entity }} · {{ workspace.tender.reference or workspace.tender.external_id }}</p></div>
+  <div class="row">
+    <a class="btn" href="{{ url_for('tenders.detail', tender_id=workspace.tender_id) }}">View analysis</a>
+    <a class="btn btn-primary" href="{{ url_for('workspace.report', workspace_id=workspace.id) }}">{{ icon('download') }} Readiness report</a>
+  </div>
+</div>
+
+<div class="card mint">
+  <div class="spread"><div><h3 style="margin:0">Submission preparation progress</h3>
+    <div class="muted" style="font-size:13px">{{ workspace.tasks|selectattr('status','equalto','done')|list|length }} of {{ workspace.tasks|length }} tasks completed</div></div>
+    <strong style="font-size:24px">{{ workspace.progress }}%</strong></div>
+  <div class="progress" style="margin-top:var(--space-3)"><span style="width:{{ workspace.progress }}%"></span></div>
+  <div class="row" style="margin-top:var(--space-3)">
+    {% if workspace.tender.closing_date %}<span class="badge warning">{{ icon('clock') }} Closing {{ workspace.tender.closing_date.strftime('%d %b %Y %H:%M') }}</span>{% endif %}
+    <span class="badge">{{ workspace.tender.status }}</span>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:var(--space-4)">
+  <div class="card">
+    <div class="card-head"><h3>Requirement &amp; document checklist</h3></div>
+    {% if workspace.tasks %}
+      <div class="stack">
+      {% for task in workspace.tasks %}
+        <div style="border:1px solid var(--border);border-radius:9px;padding:12px;{{ 'opacity:.62' if task.status == 'done' else '' }}">
+          <div class="spread">
+            <div><strong style="{{ 'text-decoration:line-through' if task.status == 'done' else '' }}">{{ task.title }}</strong>
+              <div class="muted" style="font-size:12px">{{ task.kind|title }}{% if task.document_id %} · mapped to {{ task.document.name }}{% endif %}</div>
+              {% if task.description %}<div style="font-size:13px;margin-top:4px">{{ task.description[:300] }}</div>{% endif %}</div>
+            <form method="post" action="{{ url_for('workspace.toggle_task', workspace_id=workspace.id, task_id=task.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="btn btn-sm {{ 'btn-primary' if task.status != 'done' }}" type="submit">{{ 'Done' if task.status != 'done' else 'Reopen' }}</button>
+            </form>
+          </div>
+          {% if docs and task.status != 'done' %}
+          <form method="post" action="{{ url_for('workspace.map_document', workspace_id=workspace.id, task_id=task.id) }}" class="row" style="margin-top:8px">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <select name="document_id" style="max-width:260px"><option value="">Map a document…</option>
+              {% for d in docs %}<option value="{{ d.id }}" {{ 'selected' if task.document_id == d.id }}>{{ d.name }} ({{ d.status_label }})</option>{% endfor %}</select>
+            <button class="btn btn-sm" type="submit">Map</button>
+          </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+      </div>
+    {% else %}<p class="muted">No tasks yet. Add one below.</p>{% endif %}
+
+    <form method="post" action="{{ url_for('workspace.add_task', workspace_id=workspace.id) }}" class="stack" style="margin-top:var(--space-4);border-top:1px solid var(--border);padding-top:var(--space-4)">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-row"><label>Add a task</label><input name="title" required placeholder="e.g. Request tax clearance certificate"></div>
+      <div class="form-row"><label>Notes</label><input name="description"></div>
+      <div class="row"><select name="kind" style="max-width:180px"><option value="task">Task</option><option value="document">Document</option></select>
+        <button class="btn btn-sm" type="submit">{{ icon('plus') }} Add task</button></div>
+    </form>
+  </div>
+
+  <div class="card lilac">
+    <div class="card-head"><h3>Notes &amp; important dates</h3></div>
+    <form method="post" action="{{ url_for('workspace.save_notes', workspace_id=workspace.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-row"><label for="notes">Working notes</label>
+        <textarea id="notes" name="notes" style="min-height:220px" placeholder="Clarifications, contacts, decisions…">{{ workspace.notes }}</textarea></div>
+      <div class="form-row"><label for="important_dates">Important dates</label>
+        <textarea id="important_dates" name="important_dates" placeholder="Clarification meetings, site visits, submission deadline…">{{ workspace.important_dates }}</textarea></div>
+      <button class="btn" type="submit">Save notes</button>
+    </form>
+    <div class="alert warn" style="margin-top:var(--space-4)">Final review and submission remain your responsibility. Vouch does not submit tenders.</div>
+  </div>
+</div>
+{% endblock %}

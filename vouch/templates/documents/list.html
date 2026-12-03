@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}Documents{% endblock %}
+{% block topbar %}Document centre{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Document centre</div><h1 style="margin-top:4px">Business documents</h1>
+  <p>Upload what you have. Only an authorised user can confirm authenticity and correctness.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('documents.upload') }}">{{ icon('upload') }} Upload document</a>
+</div>
+
+<div class="tabs">
+  {% for key, label in [('', 'All'), ('unverified', 'Unverified'), ('verified', 'Verified'), ('expiring', 'Expiring soon'), ('expired', 'Expired')] %}
+    <a class="tab {{ 'active' if filter_status == key }}" href="{{ url_for('documents.list_documents', status=key) }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  {% if docs %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Document</th><th>Category</th><th>Uploaded</th><th>Expiry</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>
+      {% for d in docs %}
+        {% set status = d.status_label %}
+        <tr>
+          <td><a href="{{ url_for('documents.download', doc_id=d.id) }}">{{ d.name }}</a>
+            <span class="secondary">{{ d.original_filename }}</span></td>
+          <td>{{ d.category.name if d.category else 'Uncategorised' }}</td>
+          <td>{{ d.upload_date.strftime('%d %b %Y') }}</td>
+          <td>{{ d.expiry_date.strftime('%d %b %Y') if d.expiry_date else '—' }}</td>
+          <td><span class="badge {{ 'success' if status == 'Verified' else 'warning' if status in ['Expiring soon','Unverified'] else 'danger' if status in ['Expired','Rejected'] else '' }}">{{ status }}</span>
+            {% if d.ai_metadata %}<span class="secondary">Notes added</span>{% endif %}</td>
+          <td style="text-align:right;white-space:nowrap">
+            <form method="post" action="{{ url_for('documents.extract', doc_id=d.id) }}" style="display:inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="btn btn-sm" type="submit" title="Read document notes">{{ icon('spark') }} AI metadata</button>
+            </form>
+            {% if current_user.role == 'admin' %}
+            <form method="post" action="{{ url_for('documents.verify', doc_id=d.id) }}" style="display:inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="decision" value="{{ 'unverified' if d.verification_status == 'verified' else 'verified' }}">
+              <button class="btn btn-sm" type="submit">{{ 'Undo verification' if d.verification_status == 'verified' else 'Verify' }}</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('documents.delete', doc_id=d.id) }}" style="display:inline" data-confirm="Remove this document?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="btn btn-sm btn-danger" type="submit">{{ icon('x') }}</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}
+    <div class="empty"><div class="empty-icon">{{ icon('folder') }}</div><h3>No documents yet</h3>
+      <p>Start with the documents you already have. They can be verified later.</p>
+      <a class="btn btn-primary" href="{{ url_for('documents.upload') }}">Upload a document</a></div>
+  {% endif %}
+</div>
+<p class="muted" style="font-size:12px;margin-top:var(--space-3)">
+  AI can read this document to add helpful notes. It does not confirm authenticity.
+</p>
+{% endblock %}

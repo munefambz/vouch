@@ -1,0 +1,59 @@
+"""Background scheduler for tender monitoring and notification delivery.
+
+Runs in the Flask process independently of any browser session.
+"""
+from __future__ import annotations
+
+import threading
+
+from ..extensions import db
+from .notifications import send_expiry_reminders, send_pending_emails
+from .tenders import sync_praz
+
+_stop = threading.Event()
+_thread: threading.Thread | None = None
+
+
+def _loop(app, interval_seconds: int) -> None:
+    tick = 0
+    while not _stop.wait(interval_seconds):
+        tick += 1
+        with app.app_context():
+            try:
+                from flask import current_app
+
+                if current_app.config.get("PRAZ_ENABLED"):
+                    sync_praz()
+            except Exception as exc:
+                app.logger.error("Background PRAZ sync failed: %s", exc)
+                db.session.rollback()
+            try:
+                send_pending_emails()
+                if tick % 96 == 0:  # roughly once per day at a 15-minute interval
+                    send_expiry_reminders()
+            except Exception as exc:
+                app.logger.error("Background notification delivery failed: %s", exc)
+                db.session.rollback()
+
+
+def start_monitor(app) -> None:
+    global _thread
+    if _thread and _thread.is_alive():
+        return
+    _stop.clear()
+    interval = max(5, int(app.config.get("PRAZ_POLL_MINUTES", 15))) * 60
+    _thread = threading.Thread(target=_loop, args=(app, interval), daemon=True,
+                               name="vouch-monitor")
+    _thread.start()
+    app.logger.info("Vouch background monitor started (interval=%s minutes)", interval // 60)
+
+
+def stop_monitor() -> None:
+    _stop.set()
+
+
+def monitor_status() -> dict:
+    return {
+        "running": bool(_thread and _thread.is_alive()),
+        "interval_minutes": None,
+    }

@@ -1,0 +1,58 @@
+"""Environment-based configuration for Vouch. Secrets live only on the server."""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+
+
+def _bool(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+class Config:
+    SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-insecure-secret-change-me")
+    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "sqlite:///instance/vouch.db")
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    MAX_CONTENT_LENGTH = 15 * 1024 * 1024  # 15 MB upload cap
+
+    # CAIMEX
+    CAIMEX_API_KEY = os.getenv("CAIMEX_API_KEY", "").strip()
+    CAIMEX_BASE_URL = os.getenv("CAIMEX_BASE_URL", "https://api.caimex.ai/v1").rstrip("/")
+    CAIMEX_CHAT_MODEL = os.getenv("CAIMEX_CHAT_MODEL", "caimex/auto")
+    CAIMEX_EMBEDDING_MODEL = os.getenv("CAIMEX_EMBEDDING_MODEL", "bge-m3")
+    CAIMEX_RERANK_MODEL = os.getenv("CAIMEX_RERANK_MODEL", "bge-reranker-v2-m3")
+    CAIMEX_TIMEOUT = int(os.getenv("CAIMEX_TIMEOUT", "30"))
+    CAIMEX_MAX_RETRIES = int(os.getenv("CAIMEX_MAX_RETRIES", "2"))
+
+    # PRAZ source adapter
+    PRAZ_ENABLED = _bool("PRAZ_ENABLED", True)
+    PRAZ_POLL_MINUTES = int(os.getenv("PRAZ_POLL_MINUTES", "15"))
+    PRAZ_MAX_PAGES = int(os.getenv("PRAZ_MAX_PAGES", "3"))
+    PRAZ_USER_AGENT = os.getenv(
+        "PRAZ_USER_AGENT", "VouchTenderMonitor/1.0 (+procurement-readiness-platform)"
+    )
+    # Optional CA bundle when the portal omits an intermediate certificate.
+    PRAZ_CA_BUNDLE = os.getenv("PRAZ_CA_BUNDLE", "") or True
+    # If Python's TLS stack cannot verify the chain, retry with the OS `curl`
+    # trust store (still verified — never -k/--insecure).
+    PRAZ_CURL_FALLBACK = _bool("PRAZ_CURL_FALLBACK", True)
+    PRAZ_BULLETIN_URL = "https://egp.praz.org.zw/Indexes/index"
+    PRAZ_DETAIL_URL = "https://egp.praz.org.zw/Indexes/viewLiveTenderDetails/{id}"
+
+    # Email
+    SMTP_HOST = os.getenv("SMTP_HOST", "")
+    SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USER = os.getenv("SMTP_USER", "")
+    SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+    SMTP_FROM = os.getenv("SMTP_FROM", "Vouch <no-reply@vouch.local>")
+
+    UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", str(BASE_DIR / "instance" / "uploads"))
+
+    TESTING = False
+    WTF_CSRF_ENABLED = False  # No Flask-WTF; CSRF handled explicitly for state-changing routes

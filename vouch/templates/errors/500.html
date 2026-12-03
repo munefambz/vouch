@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Something went wrong{% endblock %}
+{% block content %}
+<div class="empty"><h1>500 · Something went wrong</h1><p>The request could not be completed. No changes were saved.</p>
+<a class="btn" href="{{ url_for('main.index') }}">Return home</a></div>
+{% endblock %}

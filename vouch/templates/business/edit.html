@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Edit business profile{% endblock %}
+{% block topbar %}My business{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">My business</div><h1 style="margin-top:4px">Edit profile</h1>
+<p>Assessments run after this change will use the updated information.</p></div></div>
+<div class="card">
+  {% include 'business/_profile_form.html' with context %}
+</div>
+{% endblock %}

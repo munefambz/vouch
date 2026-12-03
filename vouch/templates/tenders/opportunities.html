@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}Opportunities{% endblock %}
+{% block topbar %}Opportunity feed{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Personalised feed</div><h1 style="margin-top:4px">Procurement opportunities</h1>
+  <p>Prioritised for {{ business.display_name }}. See why each one fits and what you still need.</p></div>
+  <div class="row">
+    <a class="btn" href="{{ url_for('tenders.opportunities', rank='1', q=search, status=status_filter, match=match_filter, closing=closing_filter) }}">{{ icon('spark') }} Improve suggestions</a>
+    <form method="post" action="{{ url_for('tenders.refresh_matches') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-primary" type="submit">{{ icon('refresh') }} Assess new opportunities</button>
+    </form>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:var(--space-4)">
+  <form method="get" action="{{ url_for('tenders.opportunities') }}" class="filters">
+    <div class="form-row"><label>Search</label><input name="q" value="{{ search }}" placeholder="Tender title"></div>
+    <div class="form-row"><label>Procuring entity</label><select name="entity"><option value="">All entities</option>
+      {% for e in entities %}<option value="{{ e }}" {{ 'selected' if entity_filter == e }}>{{ e[:70] }}</option>{% endfor %}</select></div>
+    <div class="form-row"><label>Closing within</label><select name="closing">
+      {% for v, l in [('', 'Any time'), ('7','7 days'), ('14','14 days'), ('30','30 days')] %}
+        <option value="{{ v }}" {{ 'selected' if closing_filter == v }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="form-row"><label>Match category</label><select name="match">
+      {% for v, l in [('', 'All'), ('strong','Strong'), ('potential','Potential'), ('low','Low'), ('not_eligible','Not eligible'), ('unassessed','Not assessed')] %}
+        <option value="{{ v }}" {{ 'selected' if match_filter == v }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="form-row"><label>Status</label><select name="status"><option value="">Any status</option>
+      {% for v in ['Open','Published','Imported','Closed','Awarded'] %}<option value="{{ v }}" {{ 'selected' if status_filter == v }}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="form-row"><label>&nbsp;</label><button class="btn" type="submit">{{ icon('filter') }} Apply filters</button></div>
+  </form>
+  <div class="row" style="margin-top:var(--space-3)">
+    <a class="badge {{ 'brand' if not request.args.get('saved') }}" href="{{ url_for('tenders.opportunities', saved=1) }}">Saved only</a>
+    <a class="badge" href="{{ url_for('tenders.opportunities', dismissed=1) }}">Dismissed</a>
+    <a class="badge" href="{{ url_for('tenders.opportunities') }}">Clear views</a>
+    <span class="muted" style="font-size:12px">{{ tenders|length }} opportunity(ies) shown</span>
+  </div>
+</div>
+
+{% if tenders %}
+<div class="grid">
+{% set palette = ['mint', 'pink', 'butter', 'lilac'] %}
+{% for t in tenders %}
+  {% set a = assessments.get(t.id) %}
+  <div class="opp-card {{ palette[loop.index0 % 4] }}">
+    <div class="spread">
+      <div>
+        <div class="row" style="gap:8px">
+          {% if t.is_demo %}<span class="badge demo">Demo data</span>{% endif %}
+          <span class="badge {{ 'success' if a and a.category == 'strong' else 'warning' if a and a.category == 'potential' else 'danger' if a and a.category == 'not_eligible' else '' }}">
+            {{ a.category|replace('_',' ')|title if a else 'Not assessed' }}</span>
+        </div>
+        <h3 style="margin:10px 0 4px"><a href="{{ url_for('tenders.detail', tender_id=t.id) }}">{{ t.title }}</a></h3>
+        <div class="muted" style="font-size:13px">{{ t.procuring_entity or 'Entity not stated' }} · {{ t.reference or t.external_id }}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="muted" style="font-size:12px">Closing</div>
+        <strong>{{ t.closing_date.strftime('%d %b %Y') if t.closing_date else 'Not stated' }}</strong>
+        <div class="muted" style="font-size:12px">{{ t.status }}</div>
+      </div>
+    </div>
+
+    {% if a %}
+      <div class="grid grid-3" style="margin-top:var(--space-4);gap:12px">
+        <div><div class="section-label">Business relevance</div>
+          <div class="meter"><div class="progress"><span style="width:{{ a.business_relevance|int }}%"></span></div><span class="value">{{ a.business_relevance|int }}%</span></div></div>
+        <div><div class="section-label">Document readiness</div>
+          <div class="meter"><div class="progress {{ 'warn' if a.document_readiness < 60 else '' }}"><span style="width:{{ a.document_readiness|int }}%"></span></div><span class="value">{{ a.document_readiness|int }}%</span></div></div>
+        <div><div class="section-label">Eligibility</div>
+          <span class="badge {{ 'success' if a.eligibility_status == 'met' else 'warning' if a.eligibility_status == 'unknown' else 'danger' if a.eligibility_status == 'not_met' else '' }}">{{ a.eligibility_status|replace('_',' ')|title }}</span></div>
+      </div>
+      <p style="margin-top:var(--space-3);font-size:14px">{{ (a.reasons or [])[0] if a.reasons else 'Open the assessment for details.' }}</p>
+    {% else %}
+      <p class="muted" style="margin-top:var(--space-3)">No assessment yet. Run a AI analysis and assessment to see why this may fit your business.</p>
+    {% endif %}
+
+    <div class="row" style="margin-top:var(--space-3)">
+      <a class="btn btn-sm btn-primary" href="{{ url_for('tenders.detail', tender_id=t.id) }}">Open analysis</a>
+      <a class="btn btn-sm" href="{{ url_for('workspace.view', tender_id=t.id) }}">Bid workspace</a>
+      <form method="post" action="{{ url_for('tenders.opportunity_state', tender_id=t.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="state" value="{{ 'saved' if saved.get(t.id) != 'saved' else 'dismissed' }}">
+        <button class="btn btn-sm" type="submit">{{ 'Unsave' if saved.get(t.id) == 'saved' else 'Save' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('tenders.opportunity_state', tender_id=t.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="state" value="dismissed">
+        <button class="btn btn-sm btn-ghost" type="submit">Dismiss</button>
+      </form>
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><div class="empty-icon">{{ icon('briefcase') }}</div><h3>No opportunities match these filters</h3>
+  <p>Try clearing filters, or ask an administrator to check for new tenders or import a tender document.</p></div></div>
+{% endif %}
+{% endblock %}

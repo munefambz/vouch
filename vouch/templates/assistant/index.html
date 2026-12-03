@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}FambisAi{% endblock %}
+{% block topbar %}AI Assistant{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Context-grounded</div><h1 style="margin-top:4px">FambisAi</h1>
+  <p>Ask about your business profile, an opportunity, requirements or what to do next.</p></div>
+</div>
+{% if not caimex_configured %}<div class="alert error compact"><strong>AI is not available yet.</strong> Ask the platform administrator to turn it on.</div>{% endif %}
+
+<div class="assistant-shell">
+  <aside class="card history-rail">
+    <form method="post" action="{{ url_for('assistant.new_conversation') }}" class="new-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if request.args.get('tender_id') %}<input type="hidden" name="tender_id" value="{{ request.args.get('tender_id') }}">{% endif %}
+      <input type="hidden" name="title" value="New conversation">
+      <button class="btn btn-primary" type="submit" style="width:100%">{{ icon('plus', 'icon-sm') }} New chat</button>
+    </form>
+    <div class="section-label" style="margin-top:8px">Recent chats</div>
+    <div class="stack" style="gap:4px">
+      {% for c in conversations %}
+        <a class="history-item {{ 'active' if active and c.id == active.id }}" href="{{ url_for('assistant.index', c=c.id) }}">
+          {{ icon('chat') }}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.title }}</span></a>
+      {% else %}<p class="muted" style="font-size:12px;padding:4px">No conversations yet.</p>{% endfor %}
+    </div>
+  </aside>
+
+  <section class="chat-panel">
+    <header class="chat-header">
+      <h3>{{ active.title if active else 'New conversation' }}</h3>
+      {% if active %}
+        <span class="badge">{{ 'Tender ' ~ (active.tender.reference or active.tender.external_id) if active.tender else 'Business profile context' }}</span>
+      {% endif %}
+    </header>
+
+    {% if active %}
+      <div class="chat-scroll" id="assistant-log">
+        <div class="chat-inner">
+          {% for m in messages %}
+            <div class="msg {{ 'user' if m.role == 'user' }}">{{ m.content }}
+              {% if m.sources %}<span class="sources">Sources: {{ m.sources|join(' · ') }}</span>{% endif %}</div>
+          {% else %}
+            <div class="chat-empty">
+              <div class="empty-icon">{{ icon('spark', 'icon-lg') }}</div>
+              <h2>How can FambisAi help?</h2>
+              <p class="muted">Answers use your saved business profile, documents and tender assessments.</p>
+              <div class="chat-suggestions">
+                <span>Which documents am I missing?</span>
+                <span>Explain this tender's mandatory requirements</span>
+                <span>What should I do next?</span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="composer-wrap">
+        <div class="file-chip-row" id="assistant-file-chip" hidden></div>
+        <form class="composer" id="assistant-form" data-conversation="{{ active.id }}">
+          <input type="file" id="assistant-file" accept=".pdf,.txt,.md,.doc,.docx" hidden>
+          <button class="composer-icon-btn" id="assistant-attach-btn" type="button" title="Attach file (PDF, DOCX, TXT, MD)" aria-label="Attach file">
+            {{ icon('upload', 'icon-sm') }}
+          </button>
+          <textarea id="assistant-question" rows="1" placeholder="Ask FambisAi anything about your tenders or business…"></textarea>
+          <button class="composer-icon-btn" id="assistant-voice-btn" type="button" title="Speak your question" aria-label="Voice input">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="9" y="3" width="6" height="11" rx="3"/>
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>
+            </svg>
+          </button>
+          <button class="send-btn" id="assistant-send" type="submit" aria-label="Send message">{{ icon('arrow') }}</button>
+        </form>
+        <p class="composer-note muted">FambisAi can make mistakes. Confirm tender requirements with the procuring entity.</p>
+      </div>
+    {% else %}
+      <div class="chat-scroll"><div class="chat-inner"><div class="chat-empty">
+        <div class="empty-icon">{{ icon('chat', 'icon-lg') }}</div>
+        <h2>Start a conversation</h2>
+        <p class="muted">Create a new chat from the left to ask questions grounded in your Vouch data.</p>
+      </div></div></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

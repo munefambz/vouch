@@ -1,0 +1,66 @@
+<form method="post" action="{{ action }}" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <section class="form-section">
+    <h3>Business information</h3>
+    <p class="muted" style="font-size:13px">The basics. Use your registered details where you have them.</p>
+    <div class="grid grid-2">
+      <div class="form-row"><label for="registered_name">Registered business name *</label>
+        <input id="registered_name" name="registered_name" required value="{{ data.get('registered_name','') }}"></div>
+      <div class="form-row"><label for="trading_name">Trading name</label>
+        <input id="trading_name" name="trading_name" value="{{ data.get('trading_name','') }}"></div>
+      <div class="form-row"><label for="registration_number">Registration number</label>
+        <input id="registration_number" name="registration_number" value="{{ data.get('registration_number','') }}"></div>
+      <div class="form-row"><label for="business_type">Business type</label>
+        <input id="business_type" name="business_type" placeholder="e.g. Private company (Pty) Ltd" value="{{ data.get('business_type','') }}"></div>
+      <div class="form-row"><label for="location">Location</label>
+        <input id="location" name="location" placeholder="e.g. Harare, Zimbabwe" value="{{ data.get('location','') }}"></div>
+      <div class="form-row"><label for="year_established">Year established</label>
+        <input id="year_established" name="year_established" value="{{ data.get('year_established','') }}"></div>
+      <div class="form-row"><label for="website">Website</label>
+        <input id="website" name="website" value="{{ data.get('website','') }}"></div>
+      <div class="form-row"><label for="contact_phone">Contact phone</label>
+        <input id="contact_phone" name="contact_phone" value="{{ data.get('contact_phone','') }}"></div>
+    </div>
+    <div class="form-row"><label for="contact_email">Contact email</label>
+      <input id="contact_email" name="contact_email" type="email" value="{{ data.get('contact_email','') }}"></div>
+    <div class="form-row"><label for="description">Company description</label>
+      <textarea id="description" name="description" placeholder="What does your business do, and what makes it capable?">{{ data.get('description','') }}</textarea>
+      <span class="hint">This helps Vouch suggest the right tenders. Be specific about what you supply or do.</span></div>
+  </section>
+
+  <section class="form-section">
+    <h3>Capabilities</h3>
+    <p class="hint">Separate multiple items with commas. You can refine these later.</p>
+    <div class="grid grid-2">
+      <div class="form-row"><label for="industries">Industries</label><input id="industries" name="industries" value="{{ data.get('industries','') }}"></div>
+      <div class="form-row"><label for="products">Products</label><input id="products" name="products" value="{{ data.get('products','') }}"></div>
+      <div class="form-row"><label for="services">Services</label><input id="services" name="services" value="{{ data.get('services','') }}"></div>
+      <div class="form-row"><label for="regions">Areas of operation</label><input id="regions" name="regions" value="{{ data.get('regions','') }}"></div>
+      <div class="form-row"><label for="specialisations">Specialisations</label><input id="specialisations" name="specialisations" value="{{ data.get('specialisations','') }}"></div>
+      <div class="form-row"><label for="experience">Relevant experience</label><input id="experience" name="experience" value="{{ data.get('experience','') }}"></div>
+    </div>
+    <div class="form-row"><label for="projects">Previous projects or contracts</label>
+      <input id="projects" name="projects" value="{{ data.get('projects','') }}"></div>
+    <div class="form-row"><label for="category_codes">Supplier categories</label>
+      <input id="category_codes" name="category_codes" placeholder="GP005 | Protective Clothing, GF002 | Office Furniture" value="{{ data.get('category_codes','') }}">
+      <span class="hint">Use the PRAZ supplier category code and name where known. Format: CODE | Name</span></div>
+  </section>
+
+  <section class="form-section">
+    <h3>Procurement preferences</h3>
+    <p class="hint">Help Vouch prioritise relevant opportunities.</p>
+    <div class="grid grid-2">
+      <div class="form-row"><label for="tender_types">Types of tenders wanted</label><input id="tender_types" name="tender_types" value="{{ data.get('tender_types','') }}"></div>
+      <div class="form-row"><label for="sectors">Procuring sectors of interest</label><input id="sectors" name="sectors" value="{{ data.get('sectors','') }}"></div>
+    </div>
+    <div class="form-row"><label for="geographies">Geographic preferences</label><input id="geographies" name="geographies" value="{{ data.get('geographies','') }}"></div>
+    <div class="form-row"><label for="capacity_notes">Financial / operational capacity</label>
+      <textarea id="capacity_notes" name="capacity_notes">{{ data.get('capacity_notes','') }}</textarea></div>
+  </section>
+
+  <div class="row">
+    <button class="btn btn-primary" type="submit">{{ submit_label|default('Save business profile') }}</button>
+    <a class="btn" href="{{ cancel_url|default(url_for('business.profile')) }}">Cancel</a>
+  </div>
+</form>

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Service status{% endblock %}
+{% block topbar %}Administration{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Services</div><h1 style="margin-top:4px">Service status</h1>
+<p>A quick check that the platform services are working.</p></div>
+<a class="btn" href="{{ url_for('admin.dashboard') }}">Back to monitoring</a></div>
+<div class="grid grid-2">
+  <div class="card mint">
+    <div class="card-head"><h3>AI service</h3>
+      <span class="badge {{ 'success' if caimex_status.reachable else 'danger' }}">{{ 'Ready' if caimex_status.reachable else 'Not ready' }}</span></div>
+    <p class="muted">AI reads tenders, checks your fit and answers questions when enabled.</p>
+  </div>
+  <div class="card lilac">
+    <div class="card-head"><h3>Tender sources</h3></div>
+    <div class="table-wrap"><table><thead><tr><th>Source</th><th>On</th><th>Last successful check</th></tr></thead><tbody>
+      {% for s in sources %}<tr><td>{{ s.name }}</td><td>{{ 'Yes' if s.enabled else 'No' }}</td>
+        <td>{{ s.last_success_at.strftime('%d %b %Y %H:%M') if s.last_success_at else 'Not yet' }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    <div class="alert info">Tender checks read public listings only.</div>
+  </div>
+</div>
+{% endblock %}

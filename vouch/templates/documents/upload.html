@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Upload document{% endblock %}
+{% block topbar %}Document centre{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Document centre</div><h1 style="margin-top:4px">Upload a document</h1>
+<p>PDF, DOC, DOCX, TXT or MD, up to 15 MB. Files are stored on the server and scoped to your business.</p></div></div>
+<div class="card" style="max-width:720px">
+  <form method="post" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-row"><label for="file">File *</label><input id="file" name="file" type="file" required accept=".pdf,.doc,.docx,.txt,.md"></div>
+    <div class="form-row"><label for="name">Document name</label><input id="name" name="name" placeholder="e.g. 2026 Tax Clearance Certificate"></div>
+    <div class="form-row"><label for="category_id">Category</label>
+      <select id="category_id" name="category_id"><option value="">Uncategorised</option>
+      {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="form-row"><label for="expiry_date">Expiry date, if applicable</label>
+      <input id="expiry_date" name="expiry_date" type="date"></div>
+    <div class="form-row"><label for="notes">Notes</label><textarea id="notes" name="notes"></textarea></div>
+    <div class="row"><button class="btn btn-primary" type="submit">Upload</button>
+      <a class="btn" href="{{ url_for('documents.list_documents') }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

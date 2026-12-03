@@ -1,0 +1,364 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+{% set total_docs_safe = total_docs if total_docs else 0 %}
+{% set doc_pct = ((verified_docs * 100) // total_docs_safe) if total_docs_safe > 0 else 0 %}
+{% set tender_safe = tender_count if tender_count else 0 %}
+{% set assess_pct = ((assessment_count * 100) // tender_safe) if tender_safe > 0 else 0 %}
+{% set assess_pct = 100 if assess_pct > 100 else assess_pct %}
+{% set strong_pct = ((strong_count * 100) // tender_safe) if tender_safe > 0 else 0 %}
+{% set bid_pct = ((active_bids * 100) // tender_safe) if tender_safe > 0 else 0 %}
+{% set bid_pct = 100 if bid_pct > 100 else bid_pct %}
+{% set closing_count = closing_soon|length %}
+{% set closing_pct = ((closing_count * 100) // tender_safe) if tender_safe > 0 else 0 %}
+{% set overall_pct = ((doc_pct + assess_pct + strong_pct) // 3) %}
+
+{# Donut ring math (circumference = 2 * pi * 54 ≈ 339.29) #}
+{% set circ = 339.29 %}
+{% set s_sum = strong_count + active_bids + closing_count %}
+{% if s_sum > 0 %}
+  {% set g_len = (strong_count / s_sum) * (circ - 24) %}
+  {% set p_len = (active_bids / s_sum) * (circ - 24) %}
+  {% set b_len = (closing_count / s_sum) * (circ - 24) %}
+{% else %}
+  {% set g_len = 110 %}
+  {% set p_len = 100 %}
+  {% set b_len = 95 %}
+{% endif %}
+
+<div class="dash-header-row">
+  <div>
+    <h1>Procurement Overview</h1>
+  </div>
+  <div class="dash-header-actions">
+    {% if current_business and current_business.is_demo %}
+      <span class="kpi-pill">Demo workspace</span>
+    {% endif %}
+    <a class="btn-dark-pill" href="{{ url_for('tenders.opportunities') }}">
+      {{ icon('briefcase', 'icon-sm') }} New bid
+    </a>
+  </div>
+</div>
+
+{% if not caimex_configured %}
+<div class="alert error compact"><strong>AI is not available yet.</strong> Ask the platform administrator to turn it on.</div>
+{% endif %}
+
+<!-- Top Row: 3 KPI Cards -->
+<section class="kpi-grid">
+  <!-- Card 1: Green -->
+  <article class="dash-card kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-brand">
+        <span class="kpi-icon-ring green">
+          <span class="kpi-icon-core">{{ icon('briefcase', 'icon-sm') }}</span>
+        </span>
+        <div class="kpi-label">Active<br>Opportunities</div>
+      </div>
+      <a class="kpi-arrow-btn" href="{{ url_for('tenders.opportunities') }}" title="View opportunities" aria-label="View opportunities">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+      </a>
+    </div>
+    <div class="kpi-mid">
+      <span class="kpi-value">{{ tender_count }}</span>
+      <span class="kpi-delta {{ 'up' if new_tenders > 0 else 'neutral' }}">
+        {% if new_tenders > 0 %}↑ {{ new_tenders }} new{% else %}• live{% endif %}
+      </span>
+    </div>
+    <div class="kpi-foot">
+      <span class="kpi-meta">{{ icon('refresh', 'icon-sm') }} Dynamic of changes</span>
+      <span class="kpi-pill">Monthly</span>
+    </div>
+  </article>
+
+  <!-- Card 2: Blue -->
+  <article class="dash-card kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-brand">
+        <span class="kpi-icon-ring blue">
+          <span class="kpi-icon-core">{{ icon('clipboard', 'icon-sm') }}</span>
+        </span>
+        <div class="kpi-label">Total<br>Assessments</div>
+      </div>
+      <a class="kpi-arrow-btn" href="{{ url_for('tenders.opportunities') }}" title="Run assessment" aria-label="Run assessment">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+      </a>
+    </div>
+    <div class="kpi-mid">
+      <span class="kpi-value">{{ assessment_count }}</span>
+      <span class="kpi-delta up">↑ {{ strong_count }} fit</span>
+    </div>
+    <div class="kpi-foot">
+      <span class="kpi-meta">{{ icon('spark', 'icon-sm') }} AI readiness checks</span>
+      <span class="kpi-pill">Monthly</span>
+    </div>
+  </article>
+
+  <!-- Card 3: Pink -->
+  <article class="dash-card kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-brand">
+        <span class="kpi-icon-ring pink">
+          <span class="kpi-icon-core">{{ icon('shield', 'icon-sm') }}</span>
+        </span>
+        <div class="kpi-label">Verified<br>Documents</div>
+      </div>
+      <a class="kpi-arrow-btn" href="{{ url_for('documents.list_documents') }}" title="View documents" aria-label="View documents">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+      </a>
+    </div>
+    <div class="kpi-mid">
+      <span class="kpi-value">{{ verified_docs }}</span>
+      <span class="kpi-delta {{ 'up' if unverified_docs == 0 else 'down' }}">
+        {% if unverified_docs == 0 %}✓ all verified{% else %}{{ unverified_docs }} pending{% endif %}
+      </span>
+    </div>
+    <div class="kpi-foot">
+      <span class="kpi-meta">Manage Documents</span>
+      <div class="mini-avatar-group">
+        <a class="mini-plus-btn" href="{{ url_for('documents.upload') }}" title="Upload document" aria-label="Upload document">+</a>
+        <span class="mini-chip green" title="Verified">{{ verified_docs }}</span>
+        <span class="mini-chip dark" title="Total">{{ total_docs_safe }}</span>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- Bottom Row: 3 Visualization Cards -->
+<section class="viz-grid">
+  <!-- Card 4: Readiness Progress (Hatched vertical bars) -->
+  <article class="dash-card viz-card">
+    <div class="progress-top">
+      <div>
+        <h3 class="viz-title">Readiness Progress</h3>
+        <div class="viz-big-pct">{{ overall_pct }}%</div>
+        <div class="viz-sub">Average readiness score</div>
+      </div>
+      <div class="legend-stack">
+        <div class="legend-item">
+          <div class="legend-head">
+            <span class="legend-dot pink">{{ icon('folder', 'icon-sm') }}</span>
+            <span>Documents</span>
+          </div>
+          <div class="legend-val">{{ doc_pct }}%</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-head">
+            <span class="legend-dot blue">{{ icon('spark', 'icon-sm') }}</span>
+            <span>Assessments</span>
+          </div>
+          <div class="legend-val">{{ assess_pct }}%</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-head">
+            <span class="legend-dot green">{{ icon('check', 'icon-sm') }}</span>
+            <span>Match rate</span>
+          </div>
+          <div class="legend-val">{{ strong_pct }}%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hatched-bars-stage" aria-label="Readiness breakdown bars">
+      <div class="hatched-bar pink" style="--bar-h: {{ [doc_pct, 52]|max }}%;">
+        <span class="bar-badge">{{ total_docs_safe }}</span>
+        <div class="bar-label-wrap">
+          <div class="bar-title">Documents</div>
+          <div class="bar-pct">{{ doc_pct }}% verified</div>
+        </div>
+      </div>
+      <div class="hatched-bar blue" style="--bar-h: {{ [assess_pct, 44]|max }}%;">
+        <span class="bar-badge">{{ assessment_count }}</span>
+        <div class="bar-label-wrap">
+          <div class="bar-title">AI Checks</div>
+          <div class="bar-pct">{{ assess_pct }}% assessed</div>
+        </div>
+      </div>
+      <div class="hatched-bar green" style="--bar-h: {{ [strong_pct, 48]|max }}%;">
+        <span class="bar-badge">{{ active_bids }}</span>
+        <div class="bar-label-wrap">
+          <div class="bar-title">Active Bids</div>
+          <div class="bar-pct">{{ strong_pct }}% match</div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- Card 5: Opportunity Status (Segmented Donut + Hatched Progress Bars) -->
+  <article class="dash-card viz-card">
+    <div class="viz-head">
+      <h3 class="viz-title">Opportunity Status</h3>
+      <div class="seg-toggle" role="group" aria-label="Display mode">
+        <button type="button" class="seg-btn active" data-status-mode="count">Σ</button>
+        <button type="button" class="seg-btn" data-status-mode="pct">%</button>
+      </div>
+    </div>
+
+    <div class="donut-stage">
+      <div class="donut-tooltip">
+        <span class="dot green"></span>
+        <span>{{ strong_count }} ({{ strong_pct }}%)</span>
+      </div>
+      <svg class="donut-svg" viewBox="0 0 140 140" aria-hidden="true">
+        <!-- Track -->
+        <circle cx="70" cy="70" r="54" fill="none" stroke="#F1F3F6" stroke-width="11"/>
+        <!-- Green segment -->
+        <circle cx="70" cy="70" r="54" fill="none" stroke="#18C956" stroke-width="11"
+                stroke-linecap="round"
+                stroke-dasharray="{{ g_len|round(1) }} {{ circ }}"
+                stroke-dashoffset="0"
+                transform="rotate(-90 70 70)"/>
+        <!-- Pink segment -->
+        <circle cx="70" cy="70" r="54" fill="none" stroke="#FF3B9A" stroke-width="11"
+                stroke-linecap="round"
+                stroke-dasharray="{{ p_len|round(1) }} {{ circ }}"
+                stroke-dashoffset="-{{ (g_len + 10)|round(1) }}"
+                transform="rotate(-90 70 70)"/>
+        <!-- Blue segment -->
+        <circle cx="70" cy="70" r="54" fill="none" stroke="#1B74FF" stroke-width="11"
+                stroke-linecap="round"
+                stroke-dasharray="{{ b_len|round(1) }} {{ circ }}"
+                stroke-dashoffset="-{{ (g_len + p_len + 20)|round(1) }}"
+                transform="rotate(-90 70 70)"/>
+      </svg>
+      <div class="donut-center">
+        <div class="donut-total">{{ tender_count }}</div>
+        <div class="donut-label">tenders</div>
+      </div>
+    </div>
+
+    <div class="status-bars">
+      <div class="status-row">
+        <div class="status-row-top">
+          <span>Strong Match</span>
+          <strong data-count-val="{{ strong_count }}/{{ tender_count }}" data-pct-val="{{ strong_pct }}%">{{ strong_count }}/{{ tender_count }}</strong>
+        </div>
+        <div class="hatched-track">
+          <div class="hatched-fill green" style="width: {{ strong_pct }}%"></div>
+        </div>
+      </div>
+      <div class="status-row">
+        <div class="status-row-top">
+          <span>In Workspace</span>
+          <strong data-count-val="{{ active_bids }}/{{ tender_count }}" data-pct-val="{{ bid_pct }}%">{{ active_bids }}/{{ tender_count }}</strong>
+        </div>
+        <div class="hatched-track">
+          <div class="hatched-fill pink" style="width: {{ bid_pct }}%"></div>
+        </div>
+      </div>
+      <div class="status-row">
+        <div class="status-row-top">
+          <span>Closing Soon</span>
+          <strong data-count-val="{{ closing_count }}/{{ tender_count }}" data-pct-val="{{ closing_pct }}%">{{ closing_count }}/{{ tender_count }}</strong>
+        </div>
+        <div class="hatched-track">
+          <div class="hatched-fill blue" style="width: {{ closing_pct }}%"></div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- Card 6: Activity Trend (Smooth Dual-Line Spline Chart) -->
+  <article class="dash-card viz-card">
+    <div class="viz-head">
+      <h3 class="viz-title">Activity Trend</h3>
+      <span class="kpi-pill">Daily ⌄</span>
+    </div>
+
+    <div class="trend-box">
+      <div class="trend-pills">
+        <span class="trend-pill dark"><span class="dot blue"></span> <span id="trend-pill-active">{{ assessment_count }} AI checks</span></span>
+        <span class="trend-pill light"><span class="dot pink"></span> <span id="trend-pill-pause">{{ closing_count }} closing soon</span></span>
+      </div>
+
+      <svg class="trend-svg" viewBox="0 0 280 120" preserveAspectRatio="none" aria-hidden="true">
+        <line id="trend-focus-line" x1="140" y1="8" x2="140" y2="112" stroke="#D5D9E2" stroke-width="1.5"/>
+        <!-- Blue smooth wave -->
+        <path d="M 4 50 C 28 50, 40 36, 62 36 C 84 36, 98 52, 118 46 C 134 40, 144 30, 164 36 C 184 42, 204 28, 226 30 C 248 32, 260 54, 276 48"
+              fill="none" stroke="#1B74FF" stroke-width="2.2" stroke-linecap="round"/>
+        <!-- Pink smooth wave -->
+        <path d="M 4 84 C 28 84, 46 96, 70 92 C 94 88, 108 78, 128 82 C 148 86, 168 62, 192 66 C 216 70, 238 84, 276 80"
+              fill="none" stroke="#FF3B9A" stroke-width="2.2" stroke-linecap="round"/>
+        <!-- Highlight dots -->
+        <circle id="trend-focus-dot-a" cx="140" cy="39" r="5" fill="#1B74FF" stroke="#E5F0FF" stroke-width="4"/>
+        <circle id="trend-focus-dot-b" cx="140" cy="82" r="5" fill="#FF3B9A" stroke="#FFE6F2" stroke-width="4"/>
+      </svg>
+
+      <div class="trend-days">
+        <button type="button" class="day-pill" data-trend-day="Mon" data-x="28" data-ya="44" data-yb="88" data-active-label="{{ [assessment_count - 2, 0]|max }} AI checks" data-pause-label="{{ closing_count }} closing soon">Mon</button>
+        <button type="button" class="day-pill" data-trend-day="Tue" data-x="84" data-ya="40" data-yb="86" data-active-label="{{ [assessment_count - 1, 0]|max }} AI checks" data-pause-label="{{ closing_count }} closing soon">Tue</button>
+        <button type="button" class="day-pill active" data-trend-day="Wed" data-x="140" data-ya="39" data-yb="82" data-active-label="{{ assessment_count }} AI checks" data-pause-label="{{ closing_count }} closing soon">Wed</button>
+        <button type="button" class="day-pill" data-trend-day="Thu" data-x="196" data-ya="34" data-yb="67" data-active-label="{{ assessment_count + 1 }} AI checks" data-pause-label="{{ closing_count }} closing soon">Thu</button>
+        <button type="button" class="day-pill" data-trend-day="Fri" data-x="252" data-ya="45" data-yb="82" data-active-label="{{ assessment_count }} AI checks" data-pause-label="{{ closing_count }} closing soon">Fri</button>
+      </div>
+    </div>
+
+    <div class="trend-foot">
+      <div>
+        <div class="trend-foot-label">Verified docs</div>
+        <div class="trend-foot-val">
+          {{ verified_docs }}/{{ total_docs_safe }}
+          <span class="kpi-delta up">↑ {{ doc_pct }}%</span>
+        </div>
+      </div>
+      <div>
+        <div class="trend-foot-label">Unread alerts</div>
+        <div class="trend-foot-val">
+          {{ unread }}
+          <span class="kpi-delta {{ 'down' if unread > 0 else 'up' }}">{{ '● new' if unread > 0 else '✓ clear' }}</span>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- Secondary Section: Top Opportunities & Needs Attention -->
+<section class="secondary-grid">
+  <div class="dash-card">
+    <div class="viz-head">
+      <h3 class="viz-title">Top Opportunities</h3>
+      <a class="kpi-pill" href="{{ url_for('tenders.opportunities') }}">View all →</a>
+    </div>
+    <div class="mini-list">
+      {% for item in top_opportunities %}
+        {% set t = item.tender %}{% set a = item.assessment %}
+        <a class="mini-list-row" href="{{ url_for('tenders.detail', tender_id=t.id) }}">
+          <div style="min-width:0">
+            <div class="mini-list-title">{{ t.title }}</div>
+            <div class="mini-list-sub">{{ t.procuring_entity }} · Closes {{ t.closing_date.strftime('%d %b %Y') if t.closing_date else 'TBA' }}</div>
+          </div>
+          <span class="badge {{ 'success' if a and a.category == 'strong' else 'warning' if a and a.category == 'potential' else '' }}">
+            {{ a.category|replace('_',' ')|title if a else 'Unassessed' }}
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="dash-card">
+    <div class="viz-head">
+      <h3 class="viz-title">Needs Attention</h3>
+      <a class="kpi-pill" href="{{ url_for('documents.compliance') }}">Compliance →</a>
+    </div>
+    <div class="mini-list">
+      {% for item in attention %}
+        <a class="mini-list-row" href="{{ item.url }}">
+          <div class="row" style="gap:10px;min-width:0">
+            <span class="attention-dot">{{ icon(item.icon, 'icon-sm') }}</span>
+            <div style="min-width:0">
+              <div class="mini-list-title">{{ item.title }}</div>
+              <div class="mini-list-sub">{{ item.kind }}</div>
+            </div>
+          </div>
+          <span class="kpi-arrow-btn" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}

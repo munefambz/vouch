@@ -1,0 +1,367 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}{{ tender.title[:60] }}{% endblock %}
+{% block topbar %}Tender analysis{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="row" style="gap:8px">
+      {% if tender.is_demo %}<span class="badge demo">Demonstration data — not a real PRAZ listing</span>{% endif %}
+      <span class="badge brand">{{ tender.status }}</span>
+      {% if assessment %}<span class="badge {{ 'success' if assessment.category == 'strong' else 'warning' if assessment.category == 'potential' else 'danger' if assessment.category == 'not_eligible' else '' }}">{{ assessment.category|replace('_',' ')|title }} match</span>{% endif %}
+    </div>
+    <h1 style="margin-top:10px">{{ tender.title }}</h1>
+    <p>{{ tender.procuring_entity or 'Procuring entity not stated' }} · Reference {{ tender.reference or tender.external_id }}</p>
+  </div>
+  <div class="row">
+    <form method="post" action="{{ url_for('tenders.analyse', tender_id=tender.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn" type="submit">{{ icon('spark') }} Run AI analysis</button>
+    </form>
+    <form method="post" action="{{ url_for('tenders.assess', tender_id=tender.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-primary" type="submit">{{ icon('refresh') }} Assess against my business</button>
+    </form>
+    <a class="btn" href="{{ url_for('workspace.view', tender_id=tender.id) }}">{{ icon('clipboard') }} Bid workspace</a>
+  </div>
+</div>
+
+{% if not caimex_configured %}
+<div class="alert error"><strong>AI is not available yet.</strong> Ask the platform administrator to turn it on.
+  The tender details below are still readable.</div>
+{% endif %}
+<div class="alert info"><strong>Always confirm with the procuring entity.</strong> This is guidance to help you prepare, not an official decision.</div>
+
+<!-- Notebook-style tender sections -->
+<div class="notebook">
+
+  <!-- Overview section -->
+  <section class="notebook-section active" data-section="overview">
+    <div class="section-header">
+      <div class="section-title">{{ icon('file') }} Overview</div>
+      <button class="section-toggle" aria-label=" collapse section">−</button>
+    </div>
+    <div class="section-content">
+      <div class="card mint">
+        <div class="card-head"><h3>Tender overview</h3><span class="badge">From tender source</span></div>
+        <dl class="kv">
+          <dt>Tender reference</dt><dd>{{ tender.reference or tender.control_number or 'Not stated' }}</dd>
+          <dt>Procuring entity</dt><dd>{{ tender.procuring_entity or 'Not stated' }}</dd>
+          <dt>Title / project</dt><dd>{{ tender.title }}</dd>
+          <dt>Published</dt><dd>{{ tender.publish_date.strftime('%d %b %Y') if tender.publish_date else 'Not stated' }}</dd>
+          <dt>Closing date</dt><dd>{{ tender.closing_date.strftime('%d %b %Y %H:%M') if tender.closing_date else 'Not stated' }}</dd>
+          <dt>Status</dt><dd>{{ tender.status }}</dd>
+          <dt>Location</dt><dd>{{ tender.location or 'Not stated' }}</dd>
+          <dt>Procurement method</dt><dd>{{ tender.procurement_method or 'Not stated' }}</dd>
+          <dt>Class</dt><dd>{{ tender.procurement_class or 'Not stated' }}</dd>
+          <dt>Funding source</dt><dd>{{ tender.funding_source or 'Not stated' }}</dd>
+          <dt>Supplier category</dt><dd>{{ tender.supplier_code|default('—') }} {{ tender.supplier_name|default('—') }}</dd>
+          <dt>Import method</dt><dd>{{ tender.import_method|replace('_',' ')|title }}</dd>
+          <dt>Last checked</dt><dd>{{ tender.last_checked_at.strftime('%d %b %Y %H:%M') if tender.last_checked_at else '—' }}</dd>
+        </dl>
+        <div class="section-label">Description / scope</div>
+        <p>{{ tender.description or 'Not stated' }}</p>
+        {% if tender.scope and tender.scope != tender.description %}<p>{{ tender.scope }}</p>{% endif %}
+      </div>
+
+      <div class="card lilac">
+        <div class="card-head"><h3>AI extraction</h3>
+          {% if analysis %}<span class="badge {{ 'success' if analysis.status == 'complete' else 'danger' }}">{{ 'Ready' if analysis.status == 'complete' else 'Not available' }}</span>{% else %}<span class="badge warning">Not checked yet</span>{% endif %}</div>
+        {% if extraction %}
+          <div class="section-label">What the tender says</div><p>{{ extraction.summary }}</p>
+          <div class="section-label">Scope of work as extracted</div><p>{{ extraction.scope_of_work }}</p>
+          <div class="section-label">Products and services</div>
+          <div class="row">{% for p in extraction.products_services %}<span class="badge">{{ p }}{% endfor %}{% if not extraction.products_services %}<span class="muted">None extracted</span>{% endif %}</div>
+          <div class="section-label">Deadline as extracted</div><p>{{ extraction.submission_deadline }}</p>
+          <div class="alert warn" style="margin-top:var(--space-4)">{{ extraction.confidence_notes }}</div>
+        {% else %}
+          <div class="empty"><div class="empty-icon">{{ icon('spark') }}</div><h3>No analysis yet</h3>
+          <p>Run AI analysis to extract mandatory requirements, documents, financial conditions and evaluation criteria.</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Requirements section -->
+  <section class="notebook-section" data-section="requirements">
+    <div class="section-header">
+      <div class="section-title">{{ icon('clipboard') }} Requirements</div>
+      <button class="section-toggle" aria-label=" collapse section">−</button>
+    </div>
+    <div class="section-content">
+      {% if groups %}
+        {% for category, reqs in groups.items() %}
+          <div class="section-label">{{ category|replace('_',' ')|title }}</div>
+          <div class="stack">
+          {% for r in reqs %}
+            <div class="definition"><strong>{{ r.description }}</strong>
+              <div class="source-note">{{ r.evidence or 'No quote recorded' }}</div></div>
+          {% endfor %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty"><h3>No requirements recorded</h3><p>Run a AI analysis to populate this section.</p></div>
+      {% endif %}
+
+      {% if extraction %}
+        <div class="section-label">Financial requirements (AI extracted)</div>
+        {% for r in extraction.financial_requirements %}<div class="definition"><strong>{{ r.description }}</strong><div class="source-note">{{ r.evidence }}</div></div>{% else %}<p class="muted">None extracted.</p>{% endfor %}
+        <div class="section-label">Experience requirements (AI extracted)</div>
+        {% for r in extraction.experience_requirements %}<div class="definition"><strong>{{ r.description }}</strong><div class="source-note">{{ r.evidence }}</div></div>{% else %}<p class="muted">None extracted.</p>{% endfor %}
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Assessment section -->
+  <section class="notebook-section" data-section="assessment">
+    <div class="section-header">
+      <div class="section-title">{{ icon('shield') }} My assessment</div>
+      <button class="section-toggle" aria-label=" collapse section">−</button>
+    </div>
+    <div class="section-content">
+      <div class="card">
+        <div class="card-head"><div><h3>SME-specific assessment</h3>
+          <div class="card-sub">A clear view of your fit and what still needs checking</div></div>
+          {% if assessment %}<span class="badge">Checked against your business</span>{% endif %}</div>
+        {% if assessment %}
+          <div class="grid grid-4">
+            <div class="stat"><div class="label">Business fit</div><div class="value">{{ assessment.business_relevance|int }}%</div>
+              <div class="foot">Based on your profile</div></div>
+            <div class="stat"><div class="label">Can you apply?</div><div class="value" style="font-size:19px">{{ 'Looks okay' if assessment.eligibility_status == 'met' else 'Needs checking' if assessment.eligibility_status == 'unknown' else 'Possible issue' if assessment.eligibility_status == 'not_met' else 'To confirm' }}</div><div class="foot">Confirm with the tender document</div></div>
+            <div class="stat"><div class="label">Document readiness</div><div class="value">{{ assessment.document_readiness|int }}%</div><div class="foot">available and current</div></div>
+            <div class="stat"><div class="label">Submission readiness</div><div class="value">{{ assessment.submission_readiness|int }}%</div><div class="foot">documents + workspace progress</div></div>
+          </div>
+
+          <div class="section-label">Why this opportunity matches</div>
+          <ul>
+{% for reason in assessment.reasons %}
+  <li>{{ reason }}</li>
+{% else %}
+  <li class="muted">No reasons recorded.</li>
+{% endfor %}
+</ul>
+
+          <div class="section-label">Mandatory conditions — separate from relevance</div>
+          {% set elig = groups.get('mandatory', []) + groups.get('eligibility', []) %}
+          {% if elig %}
+            <div class="table-wrap"><table><thead><tr><th>Requirement</th><th>What we found</th><th>Detail</th></tr></thead><tbody>
+            {% for r in elig %}
+              <tr><td>{{ r.description[:400] }}</td><td><span class="badge warning">Verification required</span></td>
+              <td class="muted">{{ r.evidence[:200] or 'Check the tender document' }}</td></tr>
+            {% endfor %}
+            </tbody></table></div>
+          {% else %}<p class="muted">No explicit mandatory conditions were recorded for this tender.</p>{% endif %}
+
+          <div class="section-label">Requirements / documents satisfied</div>
+          <ul>{% for s in assessment.satisfied %}<li>{{ s.detail }}{% else %}None confirmed yet.{% endfor %}</ul>
+
+          <div class="section-label">Missing, unverified or expired</div>
+          <ul>{% for m in assessment.missing %}<li>{{ m.detail }}{% else %}No gaps identified.{% endfor %}</ul>
+
+          {% if assessment.disqualifiers %}
+            <div class="alert error"><strong>Potential disqualifying conditions (Needs your confirmation):</strong>
+              <ul>{% for d in assessment.disqualifiers %}<li>{{ d.requirement }} — {{ d.reason }}{% endfor %}</ul></div>
+          {% endif %}
+
+          <div class="section-label">Recommended next actions</div>
+          <ol>{% for action in assessment.recommended_actions %}<li>{{ action }}{% endfor %}</ol>
+
+          <div class="section-label">Where this came from</div>
+          <ul class="muted" style="font-size:13px">{% for e in assessment.evidence %}<li>{{ e }}{% else %}No source recorded.{% endfor %}</ul>
+          <div class="alert warn">This assessment is AI-generated guidance. Confirm every mandatory condition with the procuring entity before submitting a bid.</div>
+        {% else %}
+          <div class="empty"><div class="empty-icon">{{ icon('shield') }}</div><h3>No assessment yet</h3>
+          <p>Run an assessment to compare this tender against your current business profile and documents.</p>
+          <form method="post" action="{{ url_for('tenders.assess', tender_id=tender.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-primary" type="submit">Assess against my business</button>
+          </form></div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Source section -->
+  <section class="notebook-section" data-section="source">
+    <div class="section-header">
+      <div class="section-title">{{ icon('file') }} Original source</div>
+      <button class="section-toggle" aria-label=" collapse section">−</button>
+    </div>
+    <div class="section-content">
+      <div class="card lilac">
+        <div class="card-head"><h3>Original source and document references</h3></div>
+        <dl class="kv">
+          <dt>Source</dt><dd>{{ tender.source.name if tender.source else 'Not recorded' }}</dd>
+          <dt>Source URL</dt><dd>{% if tender.detail_url or tender.source_url %}<a href="{{ tender.detail_url or tender.source_url }}" target="_blank" rel="noopener noreferrer">{{ tender.detail_url or tender.source_url }}</a>{% else %}Not recorded{% endif %}</dd>
+          <dt>Original document</dt><dd>{% if tender.document_path %}<a href="{{ url_for('tenders.tender_document', tender_id=tender.id) }}">{{ tender.document_filename }}</a>{% else %}No document uploaded{% endif %}</dd>
+          <dt>Publication date</dt><dd>{{ tender.publish_date.strftime('%d %b %Y') if tender.publish_date else 'Not stated' }}</dd>
+          <dt>Closing date</dt><dd>{{ tender.closing_date.strftime('%d %b %Y %H:%M') if tender.closing_date else 'Not stated' }}</dd>
+          <dt>Last checked</dt><dd>{{ tender.last_checked_at.strftime('%d %b %Y %H:%M') if tender.last_checked_at else '—' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<style>
+.notebook {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--lilac);
+  border-radius: 20px 20px 0 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.section-header:hover {
+  background: var(--surface);
+}
+
+.section-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-toggle {
+  background: none;
+  border: none;
+  color: var(--text-2);
+  font-size: 14px;
+  padding: 4px;
+  line-height: 1;
+  transition: color .2s;
+}
+
+.section-toggle:hover {
+  color: var(--primary);
+}
+
+.section-content {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: none;
+  border-radius: 0 0 20px 20px;
+  margin-top: -1px;
+  overflow: hidden;
+}
+
+.notebook-section:first-child .section-header {
+  border-radius: 20px 20px 0 0;
+}
+
+.notebook-section:first-child .section-content {
+  border-radius: 20px 20px 0 0;
+  margin-top: 0;
+}
+
+.section-content .card {
+  margin: 0;
+  border: none;
+  background: transparent;
+}
+
+.section-content .card-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.section-content .card-sub {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 4px;
+}
+
+.section-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 16px 20px 8px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.definition {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 12px 16px;
+  display: flex;
+  gap: 8px;
+}
+
+.definition .source-note {
+  font-size: 11px;
+  color: var(--text-2);
+  margin-top: 2px;
+}
+
+.empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.badge.brand {
+  background: var(--mint);
+  color: var(--text);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const sections = document.querySelectorAll('.notebook-section');
+  
+  sections.forEach(section => {
+    const header = section.querySelector('.section-header');
+    const content = section.querySelector('.section-content');
+    const isActive = section.classList.contains('active');
+    
+    if (isActive) {
+      content.style.display = 'block';
+    }
+    
+    header.addEventListener('click', function(e) {
+      // Don't toggle if clicking on the toggle button itself
+      if (e.target.classList.contains('section-toggle')) return;
+      
+      // Hide all other sections
+      sections.forEach(s => {
+        const otherContent = s.querySelector('.section-content');
+        if (otherContent) {
+          otherContent.style.display = 'none';
+        }
+        s.classList.remove('active');
+      });
+      
+      // Toggle current section
+      if (content.style.display === 'none' || isActive) {
+        content.style.display = 'block';
+        section.classList.add('active');
+      } else {
+        content.style.display = 'none';
+        section.classList.remove('active');
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

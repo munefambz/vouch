@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Business profile{% endblock %}
+{% block topbar %}Business onboarding{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Step 1 of 3</div><h1 style="margin-top:4px">Tell Vouch about your business</h1>
+  <p>About five minutes. You can upload compliance documents afterwards — nothing here needs supporting files yet.</p></div>
+</div>
+<div class="card">
+  {% include 'business/_profile_form.html' with context %}
+</div>
+{% endblock %}

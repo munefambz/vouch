@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<div class="empty"><h1>404 · Page not found</h1><p>This item is not available or may belong to another business.</p>
+<a class="btn" href="{{ url_for('main.index') }}">Return home</a></div>
+{% endblock %}

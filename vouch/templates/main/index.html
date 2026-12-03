@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}Tender intelligence for Zimbabwean SMEs{% endblock %}
+{% block topbar %}Vouch{% endblock %}
+{% block content %}
+<section class="card lilac" style="padding:var(--space-7) var(--space-6)">
+  <div class="eyebrow">Procurement intelligence · Zimbabwe</div>
+  <h1 style="max-width:720px;margin-top:10px">Find the right tenders. Understand them. Prepare with confidence.</h1>
+  <p style="max-width:680px;font-size:17px;color:var(--text-2)">
+    Vouch keeps your business profile and compliance documents in one place, watches publicly available
+    procurement notices, and uses AI to turn complicated tender requirements into an understandable,
+    clear, easy-to-read assessment.
+  </p>
+  <div class="row" style="margin-top:var(--space-5)">
+    <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ icon('arrow') }} Create your business profile</a>
+    <a class="btn" href="{{ url_for('auth.login') }}">Sign in to your workspace</a>
+  </div>
+</section>
+
+<div class="grid grid-3" style="margin-top:var(--space-4)">
+  <div class="card mint"><div class="badge brand">Discover</div><h3 style="margin-top:12px">Opportunities that fit</h3>
+    <p class="muted">Public procurement listings are checked in the background. Relevant opportunities are ranked against your capabilities.</p></div>
+  <div class="card pink"><div class="badge brand">Understand</div><h3 style="margin-top:12px">Requirements, explained</h3>
+    <p class="muted">AI lists the rules, documents and deadlines in plain language.</p></div>
+  <div class="card butter"><div class="badge brand">Prepare</div><h3 style="margin-top:12px">A workspace for each bid</h3>
+    <p class="muted">Map your documents to requirements, track outstanding tasks, and export a tender-readiness report.</p></div>
+</div>
+
+<div class="card" style="margin-top:var(--space-4)">
+  <h2>How it works</h2>
+  <div class="grid grid-4" style="margin-top:var(--space-4)">
+    <div><div class="badge">01</div><h4 style="margin-top:8px">Create your profile</h4><p class="muted" style="font-size:13px">About five minutes. Documents can be added later.</p></div>
+    <div><div class="badge">02</div><h4 style="margin-top:8px">Vouch monitors listings</h4><p class="muted" style="font-size:13px">Public PRAZ bulletin board, checked at a polite interval.</p></div>
+    <div><div class="badge">03</div><h4 style="margin-top:8px">AI checks your fit</h4><p class="muted" style="font-size:13px">A clear fit score, your gaps and the next steps.</p></div>
+    <div><div class="badge">04</div><h4 style="margin-top:8px">Prepare your submission</h4><p class="muted" style="font-size:13px">Use the bid workspace. You remain responsible for the final submission.</p></div>
+  </div>
+</div>
+
+<div class="alert info" style="margin-top:var(--space-4)">
+  <strong>About assessments:</strong> Vouch provides AI-assisted guidance, not an official procurement decision.
+  Always confirm requirements with the procuring entity. Demonstration data is clearly labelled as such.
+</div>
+{% endblock %}

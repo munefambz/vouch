@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}My business{% endblock %}
+{% block topbar %}My business{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Persistent profile</div><h1 style="margin-top:4px">{{ business.display_name }}</h1>
+  <p>{{ business.location or 'Location not set' }} · {{ business.business_type or 'Business type not set' }}</p></div>
+  <div class="row">
+    <a class="btn btn-primary" href="{{ url_for('business.edit_profile') }}">{{ icon('file') }} Edit profile</a>
+    <a class="btn" href="{{ url_for('business.onboarding', new=1) }}">{{ icon('plus') }} Add another business</a>
+  </div>
+</div>
+
+{% if business.is_demo %}<div class="alert warn"><strong>Demonstration data.</strong> This business is fictional and exists to demonstrate the Vouch workflow.</div>{% endif %}
+
+<div class="grid grid-2">
+  <div class="card mint">
+    <div class="card-head"><h3>Business identity</h3></div>
+    <dl class="kv">
+      <dt>Registered name</dt><dd>{{ business.registered_name }}</dd>
+      <dt>Trading name</dt><dd>{{ business.trading_name or '—' }}</dd>
+      <dt>Registration number</dt><dd>{{ business.registration_number or '—' }}</dd>
+      <dt>Year established</dt><dd>{{ business.year_established or '—' }}</dd>
+      <dt>Website</dt><dd>{{ business.website or '—' }}</dd>
+      <dt>Contact</dt><dd>{{ business.contact_email or '—' }} {{ business.contact_phone }}</dd>
+    </dl>
+    <div class="section-label">Description</div>
+    <p>{{ business.description or 'No description added yet.' }}</p>
+  </div>
+
+  <div class="card lilac">
+    <div class="card-head"><h3>Capabilities</h3><a class="btn btn-sm" href="{{ url_for('business.edit_profile') }}">Edit</a></div>
+    {% set grouped = {} %}
+    {% for c in business.capabilities %}{% set _ = grouped.setdefault(c.kind, []).append(c.value) %}{% endfor %}
+    {% if grouped %}
+      {% for kind, values in grouped.items() %}
+        <div class="section-label">{{ kind|replace('_',' ')|title }}</div>
+        <div class="row">{{ values|map('title')|join(', ') }}</div>
+      {% endfor %}
+    {% else %}<p class="muted">No capabilities recorded yet.</p>{% endif %}
+    <div class="section-label">Supplier categories</div>
+    {% if business.categories %}
+      <div class="row">{% for c in business.categories %}<span class="badge brand">{{ c.code }} {{ c.name }}</span>{% endfor %}</div>
+    {% else %}<p class="muted">No supplier categories recorded.</p>{% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:var(--space-4)">
+  <div class="card-head"><div><h3>Procurement preferences</h3><div class="card-sub">Used to prioritise opportunities</div></div></div>
+  {% if business.preferences %}
+    <dl class="kv">
+      <dt>Tender types</dt><dd>{{ business.preferences.tender_types or '—' }}</dd>
+      <dt>Sectors</dt><dd>{{ business.preferences.sectors or '—' }}</dd>
+      <dt>Geographies</dt><dd>{{ business.preferences.geographies or '—' }}</dd>
+      <dt>Capacity notes</dt><dd>{{ business.preferences.capacity_notes or '—' }}</dd>
+    </dl>
+  {% else %}<p class="muted">No preferences recorded.</p>{% endif %}
+</div>
+{% endblock %}

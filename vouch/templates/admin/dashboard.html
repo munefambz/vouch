@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}Admin{% endblock %}
+{% block topbar %}Administration{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Operations</div><h1 style="margin-top:4px">Platform monitoring</h1>
+<p>Registered businesses, tender imports, tender checks and AI activity.</p></div>
+  <div class="row">
+    <form method="post" action="{{ url_for('admin.sync_now') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-primary" type="submit">{{ icon('refresh') }} Check for new tenders</button></form>
+    <a class="btn" href="{{ url_for('admin.import_tender') }}">{{ icon('upload') }} Import tender</a>
+  </div></div>
+
+<div class="grid grid-4">
+  <div class="stat"><div class="label">Businesses</div><div class="value">{{ stats.businesses }}</div></div>
+  <div class="stat"><div class="label">Users</div><div class="value">{{ stats.users }}</div></div>
+  <div class="stat"><div class="label">Tenders</div><div class="value">{{ stats.tenders }}</div></div>
+  <div class="stat"><div class="label">Assessments</div><div class="value">{{ stats.assessments }}</div></div>
+</div>
+
+<div class="grid grid-2" style="margin-top:var(--space-4)">
+  <div class="card mint">
+    <div class="card-head"><h3>Monitoring status</h3>
+      <span class="badge {{ 'success' if source and source.last_success_at else 'warning' }}">{{ 'Active' if source and source.last_success_at else 'Not checked yet' }}</span></div>
+    {% if source %}
+      <dl class="kv">
+        <dt>Source</dt><dd>{{ source.name }}</dd>
+        <dt>Public URL</dt><dd><a href="{{ source.base_url }}" target="_blank" rel="noopener noreferrer">{{ source.base_url }}</a></dd>
+        <dt>Poll interval</dt><dd>{{ source.poll_interval_minutes }} minutes</dd>
+        <dt>Last checked</dt><dd>{{ source.last_checked_at.strftime('%d %b %Y %H:%M') if source.last_checked_at else '—' }}</dd>
+        <dt>Last successful check</dt><dd>{{ source.last_success_at.strftime('%d %b %Y %H:%M') if source.last_success_at else '—' }}</dd>
+        <dt>Last error</dt><dd>{{ source.last_error or '—' }}</dd>
+      </dl>
+    {% else %}<p class="muted">No source configured yet.</p>{% endif %}
+    <div class="section-label">Recent checks</div>
+    <div class="table-wrap"><table><thead><tr><th>Started</th><th>Status</th><th>Found / new / updated</th></tr></thead><tbody>
+      {% for s in syncs %}<tr><td>{{ s.started_at.strftime('%d %b %H:%M') }}</td>
+        <td><span class="badge {{ 'success' if s.status == 'success' else 'danger' if s.status == 'failed' else '' }}">{{ s.status }}</span></td>
+        <td>{{ s.tenders_found }} / {{ s.tenders_new }} / {{ s.tenders_updated }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+
+  <div class="card lilac">
+    <div class="card-head"><h3>AI service</h3>
+      <span class="badge {{ 'success' if caimex_status.reachable else 'danger' }}">{{ 'Ready' if caimex_status.reachable else 'Not ready' }}</span></div>
+    <p class="muted">AI reads tenders, checks business fit and answers questions.</p>
+    <div class="section-label">AI activity</div>
+    <dl class="kv"><dt>Total checks</dt><dd>{{ stats.ai_calls }}</dd><dt>Needs review</dt><dd>{{ stats.failed_ai_calls }}</dd></dl>
+    <a class="btn btn-sm" href="{{ url_for('admin.status') }}">View service status</a>
+  </div>
+</div>
+
+<div class="card" style="margin-top:var(--space-4)">
+  <div class="card-head"><h3>Recent tender imports</h3><a class="btn btn-sm" href="{{ url_for('admin.logs') }}">View logs</a></div>
+  <div class="table-wrap"><table><thead><tr><th>Title</th><th>Reference</th><th>Source</th><th>Added</th></tr></thead><tbody>
+    {% for t in recent %}<tr><td><a href="{{ url_for('tenders.detail', tender_id=t.id) }}">{{ t.title[:70] }}</a></td>
+      <td>{{ t.reference }}</td><td>{{ t.source.name if t.source else '—' }}</td>
+      <td>{{ t.created_at.strftime('%d %b %Y') }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endblock %}

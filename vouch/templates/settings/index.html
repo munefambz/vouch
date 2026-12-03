@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Settings{% endblock %}
+{% block topbar %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Preferences</div><h1 style="margin-top:4px">Settings</h1><p>Control how Vouch notifies you about relevant opportunities.</p></div></div>
+<div class="grid grid-2">
+  <div class="card mint">
+    <div class="card-head"><h3>Notification preferences</h3></div>
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="checkbox"><input type="checkbox" name="in_app_enabled" {{ 'checked' if prefs.in_app_enabled }}> In-app notifications</label>
+      <label class="checkbox"><input type="checkbox" name="email_enabled" {{ 'checked' if prefs.email_enabled }}> Email notifications
+        <span class="hint">Requires SMTP configuration on the server.</span></label>
+      <label class="checkbox"><input type="checkbox" name="new_opportunity" {{ 'checked' if prefs.new_opportunity }}> Notify about new relevant opportunities</label>
+      <label class="checkbox"><input type="checkbox" name="deadline_reminder" {{ 'checked' if prefs.deadline_reminder }}> Deadline and expiry reminders</label>
+      <div class="form-row"><label for="min_match_category">Minimum match category</label>
+        <select id="min_match_category" name="min_match_category">
+          {% for v, l in [('strong','Strong match only'),('potential','Strong and potential'),('low','All assessed opportunities')] %}
+            <option value="{{ v }}" {{ 'selected' if prefs.min_match_category == v }}>{{ l }}</option>{% endfor %}
+        </select></div>
+      <button class="btn btn-primary" type="submit">Save preferences</button>
+    </form>
+  </div>
+  <div class="card lilac">
+    <div class="card-head"><h3>Account &amp; data</h3></div>
+    <dl class="kv">
+      <dt>Name</dt><dd>{{ user.full_name }}</dd>
+      <dt>Email</dt><dd>{{ user.email }}</dd>
+      <dt>Role</dt><dd>{{ user.role }}</dd>
+      <dt>Business</dt><dd>{{ business.display_name if business else 'Not set' }}</dd>
+    </dl>
+    <div class="alert info" style="margin-top:var(--space-4)">Vouch does not claim SMS or WhatsApp delivery. Email is available only when email is set up by your administrator.</div>
+    <div class="alert warn">AI processing is used for tender extraction, matching and the assistant. Avoid uploading unnecessary personal information.</div>
+  </div>
+</div>
+{% endblock %}

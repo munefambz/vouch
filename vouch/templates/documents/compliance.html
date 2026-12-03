@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}Compliance{% endblock %}
+{% block topbar %}Compliance{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Compliance</div><h1 style="margin-top:4px">Compliance overview</h1>
+  <p>Document coverage, verification and expiry at a glance.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('documents.upload') }}">{{ icon('upload') }} Upload document</a>
+</div>
+
+<div class="grid grid-4">
+  <a class="stat-tile mint" href="{{ url_for('documents.list_documents', status='verified') }}">
+    <span class="label">Verified</span><span class="value">{{ counts.verified }}</span>
+    <span class="circle-btn">{{ icon('arrow') }}</span></a>
+  <a class="stat-tile butter" href="{{ url_for('documents.list_documents', status='unverified') }}">
+    <span class="label">Unverified</span><span class="value">{{ counts.unverified }}</span>
+    <span class="circle-btn">{{ icon('arrow') }}</span></a>
+  <a class="stat-tile lilac" href="{{ url_for('documents.list_documents', status='expiring') }}">
+    <span class="label">Expiring soon</span><span class="value">{{ counts.expiring }}</span>
+    <span class="circle-btn">{{ icon('arrow') }}</span></a>
+  <a class="stat-tile pink" href="{{ url_for('documents.list_documents', status='expired') }}">
+    <span class="label">Expired</span><span class="value">{{ counts.expired }}</span>
+    <span class="circle-btn">{{ icon('arrow') }}</span></a>
+</div>
+
+<div class="grid grid-2" style="margin-top:var(--space-5)">
+  <div class="card mint">
+    <div class="card-head"><div><h3>Coverage by category</h3><div class="card-sub">Where your document set stands</div></div>
+      <a class="circle-btn" href="{{ url_for('documents.upload') }}" title="Upload document">{{ icon('plus') }}</a></div>
+    <div class="table-wrap"><table><thead><tr><th>Category</th><th>Coverage</th><th>Status</th></tr></thead><tbody>
+      {% for c in categories %}
+        {% set matches = docs|selectattr('category_id','equalto',c.id)|list %}
+        {% set verified = matches|selectattr('status_label','equalto','Verified')|list %}
+        <tr>
+          <td><strong>{{ c.name }}</strong>{% if c.typical_mandatory %}<span class="secondary">Often mandatory</span>{% endif %}</td>
+          <td style="min-width:130px">
+            <div class="meter"><div class="progress"><span style="width:{{ (verified|length * 100 // matches|length) if matches else 0 }}%"></span></div>
+              <span class="value">{{ verified|length }}/{{ matches|length if matches else 1 }}</span></div>
+          </td>
+          <td>{% if not matches %}<span class="badge danger">Missing</span>
+              {% elif verified %}<span class="badge success">Verified</span>
+              {% else %}<span class="badge warning">Needs verification</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody></table></div>
+  </div>
+
+  <div class="card lilac">
+    <div class="card-head"><div><h3>Expiry watch</h3><div class="card-sub">Renew before these dates</div></div>
+      <a class="circle-btn" href="{{ url_for('documents.list_documents') }}" title="All documents">{{ icon('arrow') }}</a></div>
+    {% set dated = docs|selectattr('expiry_date')|list %}
+    {% if dated %}
+      {% for d in dated %}
+        <a class="quick-item" href="{{ url_for('documents.list_documents') }}">
+          <span class="icon-circle">{{ icon('clock') }}</span>
+          <span style="min-width:0"><span class="title" style="display:block">{{ d.name }}</span>
+            <span class="sub" style="display:block">{{ d.status_label }} · {{ d.expiry_date.strftime('%d %b %Y') }}</span></span>
+        </a>
+      {% endfor %}
+    {% else %}<div class="empty"><div class="empty-icon">{{ icon('folder') }}</div><h3>No expiry dates recorded</h3>
+      <p>Add an expiry date when you upload renewable documents.</p></div>{% endif %}
+    <div class="alert info" style="margin-top:var(--space-3)">Expiry reminders are created in-app. Email reminders require SMTP configuration.</div>
+  </div>
+</div>
+{% endblock %}

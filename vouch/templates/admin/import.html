@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}Import tender{% endblock %}
+{% block topbar %}Administration{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Manual fallback</div><h1 style="margin-top:4px">Import a tender document</h1>
+<p>Use this when automated discovery is unavailable. The imported tender is processed by AI from the tender page.</p></div></div>
+<div class="card" style="max-width:780px">
+  <form method="post" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-row"><label for="title">Tender title *</label><input id="title" name="title" required></div>
+    <div class="grid grid-2">
+      <div class="form-row"><label for="reference">Tender reference</label><input id="reference" name="reference"></div>
+      <div class="form-row"><label for="procuring_entity">Procuring entity</label><input id="procuring_entity" name="procuring_entity"></div>
+      <div class="form-row"><label for="publish_date">Publication date</label><input id="publish_date" name="publish_date" type="date"></div>
+      <div class="form-row"><label for="closing_date">Closing date</label><input id="closing_date" name="closing_date" type="date"></div>
+    </div>
+    <div class="form-row"><label for="source_url">Source URL</label><input id="source_url" name="source_url" placeholder="https://…"></div>
+    <div class="form-row"><label for="description">Description / scope</label><textarea id="description" name="description"></textarea></div>
+    <div class="form-row"><label for="file">Tender document (optional)</label><input id="file" name="file" type="file" accept=".pdf,.doc,.docx,.txt,.md"></div>
+    <div class="row"><button class="btn btn-primary" type="submit">Import tender</button>
+      <a class="btn" href="{{ url_for('admin.dashboard') }}">Cancel</a></div>
+  </form>
+</div>
+<div class="alert warn">Never invent tender information. Record only what appears in the source document or official notice.</div>
+{% endblock %}

@@ -1,0 +1,277 @@
+(function () {
+  "use strict";
+
+  const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || "";
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  // User dropdown menu
+  const userBtn = $("#user-menu-btn");
+  const userDropdown = $("#user-dropdown");
+  if (userBtn && userDropdown) {
+    userBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const open = userDropdown.hidden;
+      userDropdown.hidden = !open;
+      userBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.addEventListener("click", (event) => {
+      if (!userDropdown.hidden && !userDropdown.contains(event.target) && event.target !== userBtn) {
+        userDropdown.hidden = true;
+        userBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  // Mobile navigation drawer
+  const mobileDrawer = $("#mobile-nav-drawer");
+  const overlay = $("#drawer-overlay");
+  const mobileToggle = $("#mobile-toggle");
+  const mobileClose = $("#mobile-close");
+
+  function setDrawer(open) {
+    mobileDrawer?.classList.toggle("open", open);
+    overlay?.classList.toggle("show", open);
+  }
+  mobileToggle?.addEventListener("click", () => setDrawer(!mobileDrawer?.classList.contains("open")));
+  mobileClose?.addEventListener("click", () => setDrawer(false));
+  overlay?.addEventListener("click", () => setDrawer(false));
+
+  // Status card Σ / % toggle
+  const statusToggleBtns = $$("[data-status-mode]");
+  if (statusToggleBtns.length) {
+    statusToggleBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.statusMode;
+        statusToggleBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        $$("[data-count-val]").forEach((el) => {
+          el.textContent = mode === "pct" ? el.dataset.pctVal : el.dataset.countVal;
+        });
+      });
+    });
+  }
+
+  // Activity trend day pills
+  const dayBtns = $$("[data-trend-day]");
+  if (dayBtns.length) {
+    const activePill = $("#trend-pill-active");
+    const pausePill = $("#trend-pill-pause");
+    const focusLine = $("#trend-focus-line");
+    const focusDotA = $("#trend-focus-dot-a");
+    const focusDotB = $("#trend-focus-dot-b");
+
+    dayBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        dayBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        if (activePill && btn.dataset.activeLabel) activePill.textContent = btn.dataset.activeLabel;
+        if (pausePill && btn.dataset.pauseLabel) pausePill.textContent = btn.dataset.pauseLabel;
+        if (focusLine && btn.dataset.x) {
+          focusLine.setAttribute("x1", btn.dataset.x);
+          focusLine.setAttribute("x2", btn.dataset.x);
+        }
+        if (focusDotA && btn.dataset.x && btn.dataset.ya) {
+          focusDotA.setAttribute("cx", btn.dataset.x);
+          focusDotA.setAttribute("cy", btn.dataset.ya);
+        }
+        if (focusDotB && btn.dataset.x && btn.dataset.yb) {
+          focusDotB.setAttribute("cx", btn.dataset.x);
+          focusDotB.setAttribute("cy", btn.dataset.yb);
+        }
+      });
+    });
+  }
+
+  // Confirm destructive actions
+  $$("[data-confirm]").forEach((el) => {
+    el.addEventListener("submit", (event) => {
+      if (!window.confirm(el.dataset.confirm || "Are you sure?")) event.preventDefault();
+    });
+  });
+
+  // Auto-dismiss informational flashes
+  $$(".flash.info").forEach((el) => {
+    window.setTimeout(() => { el.style.transition = "opacity .3s"; el.style.opacity = "0"; }, 6000);
+  });
+
+  // Assistant (FambisAi: text, file attachment, and Web Speech API voice input)
+  const composer = $("#assistant-form");
+  if (composer) {
+    const input = $("#assistant-question");
+    const send = $("#assistant-send");
+    const log = $("#assistant-log");
+    const fileInput = $("#assistant-file");
+    const attachBtn = $("#assistant-attach-btn");
+    const fileChipRow = $("#assistant-file-chip");
+    const voiceBtn = $("#assistant-voice-btn");
+
+    let selectedFile = null;
+
+    function renderFileChip() {
+      if (!fileChipRow) return;
+      fileChipRow.innerHTML = "";
+      if (!selectedFile) {
+        fileChipRow.hidden = true;
+        return;
+      }
+      fileChipRow.hidden = false;
+      const chip = document.createElement("span");
+      chip.className = "file-chip";
+      chip.textContent = selectedFile.name;
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.setAttribute("aria-label", "Remove attached file");
+      removeBtn.textContent = "×";
+      removeBtn.addEventListener("click", () => {
+        selectedFile = null;
+        if (fileInput) fileInput.value = "";
+        renderFileChip();
+      });
+      chip.appendChild(removeBtn);
+      fileChipRow.appendChild(chip);
+    }
+
+    attachBtn?.addEventListener("click", () => fileInput?.click());
+    fileInput?.addEventListener("change", () => {
+      selectedFile = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+      renderFileChip();
+    });
+
+    // Voice detection via Web Speech API
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (voiceBtn) {
+      if (!SpeechRecognition) {
+        voiceBtn.title = "Voice input is not supported in this browser";
+        voiceBtn.addEventListener("click", () => {
+          window.alert("Voice input requires a browser with Web Speech API support (e.g. Chrome, Edge, or Safari).");
+        });
+      } else {
+        const recognition = new SpeechRecognition();
+        recognition.lang = "en-US";
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        let isRecording = false;
+        let baseText = "";
+
+        voiceBtn.addEventListener("click", () => {
+          if (isRecording) {
+            recognition.stop();
+          } else {
+            baseText = (input.value || "").trim();
+            recognition.start();
+          }
+        });
+        recognition.onstart = () => {
+          isRecording = true;
+          voiceBtn.classList.add("recording");
+          voiceBtn.title = "Listening… click to stop";
+        };
+        recognition.onresult = (event) => {
+          let transcript = "";
+          for (let i = 0; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+          }
+          input.value = (baseText ? baseText + " " : "") + transcript.trim();
+        };
+        recognition.onerror = () => {
+          isRecording = false;
+          voiceBtn.classList.remove("recording");
+          voiceBtn.title = "Speak your question";
+        };
+        recognition.onend = () => {
+          isRecording = false;
+          voiceBtn.classList.remove("recording");
+          voiceBtn.title = "Speak your question";
+          input.focus();
+        };
+      }
+    }
+
+    composer.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const question = (input.value || "").trim();
+      if (!question && !selectedFile) return;
+
+      const convId = composer.dataset.conversation;
+      const target = log.querySelector(".chat-inner") || log;
+      const empty = target.querySelector(".chat-empty");
+      if (empty) empty.remove();
+
+      const displayMsg = question || `Review attached file: ${selectedFile.name}`;
+      const userMsg = document.createElement("div");
+      userMsg.className = "msg user";
+      userMsg.textContent = selectedFile ? `${displayMsg}\n[Attached: ${selectedFile.name}]` : displayMsg;
+      target.appendChild(userMsg);
+
+      const fileToSend = selectedFile;
+      input.value = "";
+      selectedFile = null;
+      if (fileInput) fileInput.value = "";
+      renderFileChip();
+      send.disabled = true;
+
+      const pending = document.createElement("div");
+      pending.className = "msg";
+      pending.textContent = "FambisAi is analysing your Vouch context…";
+      target.appendChild(pending);
+      log.scrollTop = log.scrollHeight;
+
+      try {
+        let response;
+        if (fileToSend) {
+          const formData = new FormData();
+          formData.append("question", question);
+          formData.append("file", fileToSend);
+          response = await fetch(`/assistant/${convId}/ask`, {
+            method: "POST",
+            headers: { "X-CSRF-Token": csrf() },
+            body: formData,
+          });
+        } else {
+          response = await fetch(`/assistant/${convId}/ask`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+            body: JSON.stringify({ question }),
+          });
+        }
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Request failed");
+        pending.textContent = data.content;
+        if (data.sources && data.sources.length) {
+          const sources = document.createElement("span");
+          sources.className = "sources";
+          sources.textContent = "Sources: " + data.sources.join(" · ");
+          pending.appendChild(sources);
+        }
+      } catch (err) {
+        pending.textContent = "The assistant could not complete this request: " + err.message;
+        pending.style.color = "var(--danger)";
+      } finally {
+        send.disabled = false;
+        log.scrollTop = log.scrollHeight;
+      }
+    });
+  }
+
+  // Open collapsed detail sections when their tab/anchor is used.
+  function openTarget(hash) {
+    if (!hash || hash.length < 2) return;
+    const el = document.querySelector(hash);
+    if (el && el.tagName === "DETAILS") el.open = true;
+  }
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link) openTarget(link.getAttribute("href"));
+  });
+  openTarget(window.location.hash);
+
+  // Quick filter by card state
+  $$("[data-filter-target]").forEach((control) => {
+    control.addEventListener("change", () => {
+      const target = control.dataset.filterTarget;
+      const value = (control.value || "").toLowerCase();
+      $$(target).forEach((card) => {
+        card.hidden = !!value && !(card.dataset.filterValue || "").toLowerCase().includes(value);
+      });
+    });
+  });
+})();

@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}System logs{% endblock %}
+{% block topbar %}Administration{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Audit trail</div><h1 style="margin-top:4px">System logs</h1>
+<p>AI activity, tender checks and account actions.</p></div>
+<a class="btn" href="{{ url_for('admin.dashboard') }}">Back to monitoring</a></div>
+<div class="card">
+  <div class="card-head"><h3>AI activity</h3></div>
+  <div class="table-wrap"><table><thead><tr><th>When</th><th>What</th><th>Status</th></tr></thead><tbody>
+    {% for a in ai %}<tr><td>{{ a.created_at.strftime('%d %b %H:%M') }}</td>
+      <td>{{ a.operation|replace('_',' ')|title }}</td>
+      <td><span class="badge {{ 'success' if a.status == 'ok' else 'danger' }}">{{ 'Done' if a.status == 'ok' else 'Needs review' }}</span></td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+<div class="card" style="margin-top:var(--space-4)">
+  <div class="card-head"><h3>Tender checks</h3></div>
+  <div class="table-wrap"><table><thead><tr><th>Started</th><th>Status</th><th>Found</th><th>New</th><th>Updated</th><th>Error</th></tr></thead><tbody>
+    {% for s in syncs %}<tr><td>{{ s.started_at.strftime('%d %b %Y %H:%M') }}</td><td>{{ s.status }}</td>
+      <td>{{ s.tenders_found }}</td><td>{{ s.tenders_new }}</td><td>{{ s.tenders_updated }}</td><td>{{ s.error[:160] }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+<div class="card" style="margin-top:var(--space-4)">
+  <div class="card-head"><h3>Audit log</h3></div>
+  <div class="table-wrap"><table><thead><tr><th>When</th><th>Action</th><th>Area</th></tr></thead><tbody>
+    {% for a in audits %}<tr><td>{{ a.created_at.strftime('%d %b %H:%M') }}</td>
+      <td>{{ a.action|replace('_',' ')|replace('.',' ')|title }}</td>
+      <td>{{ a.entity_type|replace('_',' ')|title or 'Account' }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% macro icon(name, class='icon') -%}
+<svg class="{{ class }}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+{%- if name == 'home' -%}
+  <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>
+{%- elif name == 'briefcase' -%}
+  <rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/>
+{%- elif name == 'building' -%}
+  <rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/><path d="M10 21v-3h4v3"/>
+{%- elif name == 'folder' -%}
+  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+{%- elif name == 'shield' -%}
+  <path d="M12 3 4.5 6v5.5c0 4.6 3 8.4 7.5 9.5 4.5-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>
+{%- elif name == 'clipboard' -%}
+  <rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h4"/>
+{%- elif name == 'chat' -%}
+  <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 3V6a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/>
+{%- elif name == 'bell' -%}
+  <path d="M18 9a6 6 0 0 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20h4"/>
+{%- elif name == 'settings' -%}
+  <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-4v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3v-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V3h4v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1H21v4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
+{%- elif name == 'menu' -%}
+  <path d="M4 6h16M4 12h16M4 18h16"/>
+{%- elif name == 'chevron' -%}
+  <path d="m9 6 6 6-6 6"/>
+{%- elif name == 'search' -%}
+  <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+{%- elif name == 'arrow' -%}
+  <path d="M5 12h14m-6-6 6 6-6 6"/>
+{%- elif name == 'check' -%}
+  <path d="m5 12 4 4 10-10"/>
+{%- elif name == 'plus' -%}
+  <path d="M12 5v14M5 12h14"/>
+{%- elif name == 'download' -%}
+  <path d="M12 3v12m-4-4 4 4 4-4"/><path d="M4 17v2h16v-2"/>
+{%- elif name == 'spark' -%}
+  <path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18"/>
+{%- elif name == 'alert' -%}
+  <path d="M12 3 2.5 20h19z"/><path d="M12 9v5M12 17h.01"/>
+{%- elif name == 'clock' -%}
+  <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>
+{%- elif name == 'user' -%}
+  <circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
+{%- elif name == 'logout' -%}
+  <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/><path d="M15 8l4 4-4 4M9 12h10"/>
+{%- elif name == 'refresh' -%}
+  <path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2l2.5 3M18.5 15a7 7 0 0 1-12 2L4 14"/>
+{%- elif name == 'save' -%}
+  <path d="M5 3h12l3 3v15H4V3z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/>
+{%- elif name == 'x' -%}
+  <path d="M6 6 18 18M18 6 6 18"/>
+{%- elif name == 'file' -%}
+  <path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>
+{%- elif name == 'upload' -%}
+  <path d="M12 17V5m-4 4 4-4 4 4"/><path d="M4 17v2h16v-2"/>
+{%- elif name == 'filter' -%}
+  <path d="M4 5h16l-6 7v6l-4 2v-8z"/>
+{%- else -%}
+  <circle cx="12" cy="12" r="8"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}

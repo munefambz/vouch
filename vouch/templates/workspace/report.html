@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Tender-readiness report{% endblock %}
+{% block topbar %}Readiness report{% endblock %}
+{% block content %}
+<div class="page-head no-print"><div><div class="eyebrow">Export</div><h1 style="margin-top:4px">Tender-readiness report</h1>
+<p>Print or save this page as a PDF for your records.</p></div>
+  <div class="row"><button class="btn btn-primary" onclick="window.print()">Print / save as PDF</button>
+  <a class="btn" href="{{ url_for('workspace.view', tender_id=workspace.tender_id) }}">Back to workspace</a></div></div>
+
+<div class="card">
+  <div class="spread"><div><h1 style="font-size:22px">Tender-readiness report</h1>
+    <p class="muted">{{ workspace.tender.title }}</p></div>
+    <div style="text-align:right"><strong>{{ business.display_name }}</strong><div class="muted" style="font-size:12px">Generated {{ workspace.updated_at.strftime('%d %b %Y %H:%M') }}</div></div></div>
+
+  <dl class="kv" style="margin-top:var(--space-4)">
+    <dt>Tender reference</dt><dd>{{ workspace.tender.reference or workspace.tender.external_id }}</dd>
+    <dt>Procuring entity</dt><dd>{{ workspace.tender.procuring_entity }}</dd>
+    <dt>Closing date</dt><dd>{{ workspace.tender.closing_date.strftime('%d %b %Y %H:%M') if workspace.tender.closing_date else 'Not stated' }}</dd>
+    <dt>Preparation progress</dt><dd>{{ workspace.progress }}% ({{ workspace.tasks|selectattr('status','equalto','done')|list|length }} of {{ workspace.tasks|length }} tasks)</dd>
+  </dl>
+
+  {% if assessment %}
+  <div class="section-label">Your readiness at a glance</div>
+  <dl class="kv">
+    <dt>Overall category</dt><dd>{{ assessment.category|replace('_',' ')|title }}</dd>
+    <dt>Business relevance</dt><dd>{{ assessment.business_relevance|int }}%</dd>
+    <dt>Can you apply?</dt><dd>{{ assessment.eligibility_status|replace('_',' ')|title }} — requires confirmation</dd>
+    <dt>Document readiness</dt><dd>{{ assessment.document_readiness|int }}%</dd>
+    <dt>Submission readiness</dt><dd>{{ assessment.submission_readiness|int }}%</dd>
+  </dl>
+  {% endif %}
+
+  <div class="section-label">Task status</div>
+  <div class="table-wrap"><table><thead><tr><th>Task</th><th>Type</th><th>Mapped document</th><th>Status</th></tr></thead><tbody>
+    {% for t in workspace.tasks %}<tr><td>{{ t.title }}</td><td>{{ t.kind }}</td>
+      <td>{{ t.document.name if t.document_id else '—' }}</td><td>{{ t.status|title }}</td></tr>{% endfor %}
+  </tbody></table></div>
+
+  <div class="section-label">Tender requirement references</div>
+  <div class="table-wrap"><table><thead><tr><th>Category</th><th>Requirement</th><th>Source</th></tr></thead><tbody>
+    {% for r in requirements %}<tr><td>{{ r.category }}</td><td>{{ r.description[:300] }}</td><td>{{ r.evidence[:180] }}</td></tr>{% endfor %}
+  </tbody></table></div>
+
+  <div class="section-label">Working notes</div><p>{{ workspace.notes or 'None recorded.' }}</p>
+  <div class="section-label">Important dates</div><p>{{ workspace.important_dates or 'None recorded.' }}</p>
+  <div class="alert warn">This report is a preparation aid. Confirm all requirements with the procuring entity and complete the official submission yourself.</div>
+</div>
+{% endblock %}

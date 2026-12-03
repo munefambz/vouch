@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}Sign in{% endblock %}
+{% block topbar %}Account access{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="eyebrow">Welcome back</div>
+    <h1 style="margin-top:6px">Sign in to Vouch</h1>
+    <p class="muted">Continue monitoring procurement opportunities relevant to your business.</p>
+    <form method="post" style="margin-top:var(--space-5)">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-row"><label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" required value="{{ request.form.get('email','') }}"></div>
+      <div class="form-row"><label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn-primary" type="submit" style="width:100%">Sign in</button>
+    </form>
+    <p class="muted" style="margin-top:var(--space-4);font-size:13px">
+      New to Vouch? <a href="{{ url_for('auth.register') }}">Create an account</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

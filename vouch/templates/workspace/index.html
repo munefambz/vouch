@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}Bid workspace{% endblock %}
+{% block topbar %}Bid workspace{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Preparation</div><h1 style="margin-top:4px">Bid workspaces</h1>
+<p>Open a workspace from any opportunity to prepare a submission. Vouch never submits on your behalf.</p></div></div>
+{% if workspaces %}
+<div class="grid grid-2">
+{% for w in workspaces %}
+  <div class="card"><div class="card-head"><h3><a href="{{ url_for('workspace.view', tender_id=w.tender_id) }}">{{ w.tender.title }}</a></h3>
+    <span class="badge brand">{{ w.status }}</span></div>
+    <div class="muted" style="font-size:13px">{{ w.tender.procuring_entity }}</div>
+    <div class="meter" style="margin-top:var(--space-4)"><div class="progress"><span style="width:{{ w.progress }}%"></span></div><span class="value">{{ w.progress }}%</span></div>
+    <p class="muted" style="font-size:12px;margin-top:8px">{{ w.tasks|length }} tasks · updated {{ w.updated_at.strftime('%d %b %Y') }}</p>
+  </div>
+{% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><div class="empty-icon">{{ icon('clipboard') }}</div><h3>No workspaces yet</h3>
+  <p>Open an opportunity and choose “Bid workspace” to start preparing.</p>
+  <a class="btn btn-primary" href="{{ url_for('tenders.opportunities') }}">Browse opportunities</a></div></div>
+{% endif %}
+{% endblock %}
