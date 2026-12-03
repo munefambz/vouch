@@ -17,7 +17,8 @@ def _bool(name: str, default: bool = False) -> bool:
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-insecure-secret-change-me")
-    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "sqlite:///instance/vouch.db")
+    _raw_db = os.getenv("DATABASE_URL", "sqlite:///instance/vouch.db")
+    SQLALCHEMY_DATABASE_URI = _raw_db.replace("postgres://", "postgresql://", 1) if _raw_db.startswith("postgres://") else _raw_db
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     MAX_CONTENT_LENGTH = 15 * 1024 * 1024  # 15 MB upload cap
 
