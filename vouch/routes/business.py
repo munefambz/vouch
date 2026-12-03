@@ -83,6 +83,23 @@ def _prefilled(business: Business | None) -> dict:
     return data
 
 
+def _validate_profile(data: dict) -> list[str]:
+    errors = []
+    if not data["registered_name"]:
+        errors.append("Enter the registered business name.")
+    if not data["business_type"]:
+        errors.append("Select or specify your business type.")
+    if len(data["description"]) < 10:
+        errors.append("Enter a company description (at least 10 characters).")
+    if not split_list(data.get("industries", "")):
+        errors.append("Select or add at least one industry.")
+    if not split_list(data.get("tender_types", "")):
+        errors.append("Select or add at least one type of tender wanted.")
+    if not split_list(data.get("sectors", "")):
+        errors.append("Select or add at least one procuring sector of interest.")
+    return errors
+
+
 @business_bp.route("/onboarding", methods=["GET", "POST"])
 @login_required
 def onboarding():
@@ -90,8 +107,10 @@ def onboarding():
     business = None if creating_new else current_business()
     if request.method == "POST":
         data = _form_data()
-        if not data["registered_name"]:
-            flash("Enter the registered business name.", "error")
+        errors = _validate_profile(data)
+        if errors:
+            for err in errors:
+                flash(err, "error")
             return render_template("business/onboarding.html", data=data, business=business)
         if business is None:
             business = Business(registered_name=data["registered_name"], is_demo=False)
@@ -126,11 +145,13 @@ def edit_profile():
         return redirect(url_for("business.onboarding"))
     if request.method == "POST":
         data = _form_data()
-        if not data["registered_name"]:
-            flash("Enter the registered business name.", "error")
-        else:
-            _save_profile(business, data)
-            audit("business.updated", "business", business.id, business_id=business.id)
-            flash("Profile updated. Future assessments will use the new information.", "success")
-            return redirect(url_for("business.profile"))
+        errors = _validate_profile(data)
+        if errors:
+            for err in errors:
+                flash(err, "error")
+            return render_template("business/edit.html", business=business, data=data)
+        _save_profile(business, data)
+        audit("business.updated", "business", business.id, business_id=business.id)
+        flash("Profile updated. Future assessments will use the new information.", "success")
+        return redirect(url_for("business.profile"))
     return render_template("business/edit.html", business=business, data=_prefilled(business))

@@ -40,7 +40,7 @@
   </div>
 {% endmacro %}
 
-<form method="post" action="{{ action }}" class="stack">
+<form method="post" action="{{ action }}" class="stack profile-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
   <section class="form-section">
@@ -67,15 +67,15 @@
 
     {{ option_picker(
       'business_type',
-      'Business type',
+      'Business type *',
       ['Private Limited (Pvt) Ltd', 'Private Business Corporation (PBC)', 'Sole Proprietor', 'Partnership', 'Public Limited Company (Plc)', 'NGO / Non-Profit', 'Cooperative'],
       data.get('business_type', ''),
       mode='single',
       other_placeholder='Specify your business type'
     ) }}
 
-    <div class="form-row"><label for="description">Company description</label>
-      <textarea id="description" name="description" placeholder="What does your business do, and what makes it capable?">{{ data.get('description','') }}</textarea>
+    <div class="form-row"><label for="description">Company description *</label>
+      <textarea id="description" name="description" required placeholder="What does your business do, and what makes it capable?">{{ data.get('description','') }}</textarea>
       <span class="hint">This helps Vouch suggest the right tenders. Be specific about what you supply or do.</span></div>
   </section>
 
@@ -85,7 +85,7 @@
 
     {{ option_picker(
       'industries',
-      'Industries',
+      'Industries *',
       ['Construction & Civil Works', 'ICT & Telecoms', 'Office Supplies & Stationery', 'Protective Clothing & PPE', 'Medical & Pharmaceuticals', 'Transport & Logistics', 'Cleaning & Facilities', 'Security Services', 'Printing & Branding', 'Catering & Hospitality', 'Engineering & Electrical', 'Consultancy & Training'],
       data.get('industries', ''),
       mode='multi',
@@ -112,7 +112,7 @@
 
     {{ option_picker(
       'tender_types',
-      'Types of tenders wanted',
+      'Types of tenders wanted *',
       ['Goods & Supplies', 'Services', 'Works & Construction', 'Consultancy', 'ICT & Software', 'Maintenance & Repairs', 'Framework Agreements'],
       data.get('tender_types', ''),
       mode='multi',
@@ -121,7 +121,7 @@
 
     {{ option_picker(
       'sectors',
-      'Procuring sectors of interest',
+      'Procuring sectors of interest *',
       ['Government Ministries', 'Local Authorities / Councils', 'Parastatals & State Enterprises', 'Healthcare & Hospitals', 'Education & Universities', 'Energy & Utilities', 'Infrastructure & Transport', 'Agriculture & Rural Development', 'NGOs & Development Partners', 'Private Sector'],
       data.get('sectors', ''),
       mode='multi',

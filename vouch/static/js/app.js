@@ -315,4 +315,20 @@
     otherInput?.addEventListener("input", syncPicker);
     syncPicker();
   });
+
+  // Prevent accidental Enter-key submission inside onboarding/profile text inputs
+  $$("form.profile-form").forEach((form) => {
+    form.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && event.target.tagName === "INPUT" && event.target.type !== "submit") {
+        event.preventDefault();
+        if (event.target.matches("[data-other-input]")) {
+          const val = event.target.value.trim();
+          if (val && !val.endsWith(",")) {
+            event.target.value = val + ", ";
+            event.target.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        }
+      }
+    });
+  });
 })();
