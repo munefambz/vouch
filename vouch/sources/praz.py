@@ -7,12 +7,17 @@ access controls, or claim to be an official API. Manual import remains available
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import time
 from datetime import datetime
+from functools import lru_cache
+from pathlib import Path
+from tempfile import gettempdir
 from urllib.parse import urljoin
 
+import certifi
 import requests
 from bs4 import BeautifulSoup
 from flask import current_app
@@ -20,6 +25,26 @@ from flask import current_app
 from .base import SourceAdapter
 
 DATE_FORMATS = ("%d-%b-%Y %I:%M %p", "%d-%b-%Y", "%d-%m-%Y %I:%M %p", "%d/%m/%Y")
+
+# PRAZ serves only its leaf certificate, omitting the intermediate CA. Systems that
+# do not fetch the issuer from the certificate's AIA URL (e.g. Linux/curl) then fail
+# with "unable to get local issuer certificate". This public intermediate was
+# downloaded from the leaf's AIA URI; the matching root is already in certifi.
+# Bundling the intermediate keeps TLS verification fully enabled everywhere.
+_INTERMEDIATE_PEM = Path(__file__).with_name("certs") / "SectigoPublicServerAuthenticationCADVR36.pem"
+
+
+@lru_cache(maxsize=1)
+def praz_ca_bundle() -> str:
+    """Path to a CA bundle containing certifi's roots plus the PRAZ intermediate."""
+    content = Path(certifi.where()).read_text() + "\n" + _INTERMEDIATE_PEM.read_text()
+    path = Path(gettempdir()) / "vouch-praz-ca-bundle.pem"
+    if not path.exists() or path.read_text() != content:
+        # Atomic replace so concurrent workers never read a half-written bundle.
+        pending = path.with_suffix(".pem.tmp")
+        pending.write_text(content)
+        os.replace(pending, path)
+    return str(path)
 
 
 def parse_date(value: str):
@@ -42,7 +67,11 @@ class PrazAdapter(SourceAdapter):
         self.max_pages = int(cfg["PRAZ_MAX_PAGES"])
         self.user_agent = cfg["PRAZ_USER_AGENT"]
         self.delay = 1.0  # polite delay between requests
-        self.ca_bundle = cfg.get("PRAZ_CA_BUNDLE", True)
+        # An explicit path overrides the default bundle; the default adds the
+        # intermediate PRAZ omits instead of disabling certificate validation.
+        configured_ca = cfg.get("PRAZ_CA_BUNDLE")
+        self.ca_bundle = (configured_ca if isinstance(configured_ca, str) and configured_ca.strip()
+                          else praz_ca_bundle())
         self.curl_fallback = bool(cfg.get("PRAZ_CURL_FALLBACK", True))
         self.session = requests.Session()
         self.session.headers.update({
@@ -61,13 +90,14 @@ class PrazAdapter(SourceAdapter):
                     return response.text
                 last = f"HTTP {response.status_code} from {url}"
             except requests.exceptions.SSLError as exc:
-                # The portal sometimes omits an intermediate certificate. Retry
-                # with the operating-system trust store via curl, still verifying.
+                # Retry with curl using the same CA bundle (intermediate included).
+                # Verification stays on — no -k/--insecure fallback.
                 last = str(exc)
                 if self.curl_fallback and shutil.which("curl"):
                     result = subprocess.run(
                         ["curl", "--fail", "--silent", "--show-error", "--location",
-                         "--max-time", "25", "--user-agent", self.user_agent, url],
+                         "--max-time", "25", "--user-agent", self.user_agent,
+                         "--cacert", str(self.ca_bundle), url],
                         capture_output=True, text=True, timeout=30, check=False,
                     )
                     if result.returncode == 0 and result.stdout:

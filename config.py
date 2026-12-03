@@ -42,10 +42,11 @@ class Config:
     PRAZ_USER_AGENT = os.getenv(
         "PRAZ_USER_AGENT", "VouchTenderMonitor/1.0 (+procurement-readiness-platform)"
     )
-    # Optional CA bundle when the portal omits an intermediate certificate.
+    # Optional CA bundle override. By default the adapter uses certifi's roots
+    # plus the intermediate certificate PRAZ omits from its TLS chain.
     PRAZ_CA_BUNDLE = os.getenv("PRAZ_CA_BUNDLE", "") or True
-    # If Python's TLS stack cannot verify the chain, retry with the OS `curl`
-    # trust store (still verified — never -k/--insecure).
+    # If Python's TLS stack cannot verify the chain, retry with `curl` using the
+    # same CA bundle (still verified — never -k/--insecure).
     PRAZ_CURL_FALLBACK = _bool("PRAZ_CURL_FALLBACK", True)
     PRAZ_BULLETIN_URL = "https://egp.praz.org.zw/Indexes/index"
     PRAZ_DETAIL_URL = "https://egp.praz.org.zw/Indexes/viewLiveTenderDetails/{id}"

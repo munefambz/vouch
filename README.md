@@ -86,9 +86,14 @@ It uses an identifying User-Agent, one-second inter-request delay, a configurabl
 source URLs, publication/closing dates, last-checked time and import method.
 It does not authenticate, bypass access controls, or describe itself as an official API.
 
-The PRAZ server omits an intermediate TLS certificate in some environments. Python's `requests`
-therefore fails verification; the adapter can fall back to the OS `curl` trust store with full
-verification (never `-k`), or you can set `PRAZ_CA_BUNDLE` to a CA file containing the intermediate.
+The PRAZ server sends only its leaf certificate and omits the intermediate CA, so `requests` and
+`curl` can fail verification with `unable to get local issuer certificate` (curl error 60) on
+systems that do not fetch the issuer from the certificate's AIA URL. The adapter therefore uses a
+CA bundle combining certifi's roots with the missing public intermediate
+(`vouch/sources/certs/SectigoPublicServerAuthenticationCADVR36.pem`), rebuilt in a temporary file at
+runtime. Verification stays fully enabled — there is no `-k`/`--insecure` fallback. If PRAZ later
+changes certificate authority, update that intermediate file or set `PRAZ_CA_BUNDLE` to a CA bundle
+containing the new chain.
 
 Manual import remains fully functional: **Admin → Import tender** uploads a document and records
 source/reference/dates, then CAIMEX analyses it from the tender page.

@@ -59,3 +59,53 @@ def test_parse_detail(app, monkeypatch):
     assert detail["title"].startswith("Supply and delivery")
     assert detail["procurement_class"] == "Goods"
     assert "PARKS AND WILDLIFE" in detail["procuring_entity"]
+
+
+def test_default_ca_bundle_includes_praz_intermediate(app):
+    """The default bundle must add the intermediate PRAZ omits, without disabling TLS."""
+    from pathlib import Path
+
+    import certifi
+
+    from vouch.sources.praz import _INTERMEDIATE_PEM, PrazAdapter, praz_ca_bundle
+
+    bundle = Path(praz_ca_bundle())
+    content = bundle.read_text()
+    assert bundle.exists()
+    assert _INTERMEDIATE_PEM.read_text().strip() in content
+    assert content.count("BEGIN CERTIFICATE") == \
+        Path(certifi.where()).read_text().count("BEGIN CERTIFICATE") + 1
+
+    with app.test_request_context():
+        assert PrazAdapter().ca_bundle == str(bundle)
+
+
+def test_curl_fallback_uses_ca_bundle_and_stays_verified(app, monkeypatch):
+    import requests
+
+    from vouch.sources.praz import PrazAdapter
+
+    with app.test_request_context():
+        adapter = PrazAdapter()
+    adapter.delay = 0
+
+    calls = []
+
+    class Result:
+        returncode = 0
+        stdout = "<html>ok</html>"
+        stderr = ""
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        return Result()
+
+    def fake_get(*args, **kwargs):
+        raise requests.exceptions.SSLError("unable to get local issuer certificate")
+
+    monkeypatch.setattr("vouch.sources.praz.subprocess.run", fake_run)
+    monkeypatch.setattr(adapter.session, "get", fake_get)
+
+    assert adapter._get("https://egp.praz.org.zw/Indexes/index") == "<html>ok</html>"
+    assert calls[0][calls[0].index("--cacert") + 1] == adapter.ca_bundle
+    assert "-k" not in calls[0] and "--insecure" not in calls[0]
