@@ -25,6 +25,25 @@ def email_queue_debug():
         from ..services.notifications import send_pending_emails
         sent, failed = send_pending_emails()
         return jsonify({"sent": sent, "failed": failed})
+    if request.args.get("smtp") == "1":
+        import smtplib
+        from flask import current_app
+        cfg = current_app.config
+        results = {}
+        for port in (587, 465, 25):
+            try:
+                if port == 465:
+                    s = smtplib.SMTP_SSL(cfg["SMTP_HOST"], 465, timeout=8)
+                else:
+                    s = smtplib.SMTP(cfg["SMTP_HOST"], port, timeout=8)
+                if port != 465:
+                    s.starttls()
+                s.login(cfg["SMTP_USER"], cfg["SMTP_PASSWORD"])
+                results[str(port)] = "login ok"
+                s.quit()
+            except Exception as exc:
+                results[str(port)] = type(exc).__name__ + ": " + str(exc)[:120]
+        return jsonify(results)
     from ..models import NotificationPreference, User
     prefs = db.session.query(NotificationPreference).all()
     pending = db.session.query(Notification).filter(Notification.email_sent_at.is_(None)).all()

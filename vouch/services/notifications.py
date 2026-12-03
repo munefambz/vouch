@@ -89,11 +89,17 @@ def _send_email(to: str, subject: str, body: str, html_body: str | None = None) 
     if html_body:
         msg.add_alternative(html_body, subtype="html")
     try:
-        with smtplib.SMTP(cfg["SMTP_HOST"], cfg["SMTP_PORT"], timeout=15) as server:
-            if cfg.get("SMTP_USER"):
-                server.starttls()
+        port = int(cfg["SMTP_PORT"])
+        if port == 465:
+            with smtplib.SMTP_SSL(cfg["SMTP_HOST"], port, timeout=15) as server:
                 server.login(cfg["SMTP_USER"], cfg.get("SMTP_PASSWORD", ""))
-            server.send_message(msg)
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(cfg["SMTP_HOST"], port, timeout=15) as server:
+                if cfg.get("SMTP_USER"):
+                    server.starttls()
+                    server.login(cfg["SMTP_USER"], cfg.get("SMTP_PASSWORD", ""))
+                server.send_message(msg)
         return True
     except Exception as exc:
         current_app.logger.warning("Email delivery failed to %s: %s", to, exc)
