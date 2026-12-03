@@ -26,6 +26,26 @@ def fingerprint(data: dict) -> str:
     return hashlib.sha256("|".join(parts).encode("utf-8", errors="ignore")).hexdigest()
 
 
+# PRAZ occasionally publishes category lists longer than the VARCHAR columns that
+# hold them. PostgreSQL (unlike SQLite) rejects those inserts outright, so fit
+# values to their declared widths before writing. The full listing is preserved
+# in raw_detail / detail_text, which use unbounded Text columns.
+_FIELD_LIMITS = {
+    "external_id": 120, "reference": 255, "control_number": 255,
+    "title": 500, "procuring_entity": 300, "supplier_category_code": 40,
+    "supplier_category_name": 255, "location": 255, "procurement_method": 160,
+    "procurement_class": 120, "funding_source": 160, "status": 40,
+    "detail_url": 600, "source_url": 600, "import_method": 32,
+    "fingerprint": 64, "document_path": 500, "document_filename": 255,
+}
+
+
+def _fit(field: str, value) -> str:
+    text = str(value or "")
+    limit = _FIELD_LIMITS[field]
+    return text[:limit] if len(text) > limit else text
+
+
 def get_or_create_source(name: str, base_url: str, poll_minutes: int = 15) -> TenderSource:
     source = db.session.query(TenderSource).filter_by(name=name).first()
     if source is None:
@@ -40,7 +60,7 @@ def get_or_create_source(name: str, base_url: str, poll_minutes: int = 15) -> Te
 
 def upsert_tender(data: dict, *, source: TenderSource, import_method: str = "praz_auto",
                   is_demo: bool = False) -> tuple[Tender, bool, bool]:
-    external_id = str(data.get("external_id") or "").strip()
+    external_id = _fit("external_id", str(data.get("external_id") or "").strip())
     if not external_id:
         raise ValueError("A tender identifier is required")
     tender = db.session.query(Tender).filter_by(source_id=source.id, external_id=external_id).first()
@@ -49,29 +69,29 @@ def upsert_tender(data: dict, *, source: TenderSource, import_method: str = "pra
         tender = Tender(
             source_id=source.id,
             external_id=external_id,
-            reference=data.get("reference") or "",
-            control_number=data.get("control_number") or "",
-            title=data.get("title") or "Untitled tender",
-            procuring_entity=data.get("procuring_entity") or "",
-            supplier_category_code=data.get("supplier_category_code") or "",
-            supplier_category_name=data.get("supplier_category_name") or "",
+            reference=_fit("reference", data.get("reference")),
+            control_number=_fit("control_number", data.get("control_number")),
+            title=_fit("title", data.get("title") or "Untitled tender"),
+            procuring_entity=_fit("procuring_entity", data.get("procuring_entity")),
+            supplier_category_code=_fit("supplier_category_code", data.get("supplier_category_code")),
+            supplier_category_name=_fit("supplier_category_name", data.get("supplier_category_name")),
             description=data.get("description") or "",
             scope=data.get("scope") or "",
-            location=data.get("location") or "",
-            procurement_method=data.get("procurement_method") or "",
-            procurement_class=data.get("procurement_class") or "",
-            funding_source=data.get("funding_source") or "",
+            location=_fit("location", data.get("location")),
+            procurement_method=_fit("procurement_method", data.get("procurement_method")),
+            procurement_class=_fit("procurement_class", data.get("procurement_class")),
+            funding_source=_fit("funding_source", data.get("funding_source")),
             publish_date=data.get("publish_date"),
             closing_date=data.get("closing_date"),
-            status=data.get("status") or "Published",
-            detail_url=data.get("detail_url") or "",
-            source_url=data.get("source_url") or source.base_url,
-            import_method=import_method,
+            status=_fit("status", data.get("status") or "Published"),
+            detail_url=_fit("detail_url", data.get("detail_url")),
+            source_url=_fit("source_url", data.get("source_url") or source.base_url),
+            import_method=_fit("import_method", import_method),
             is_demo=is_demo,
             fingerprint=fp,
             raw_detail=data.get("raw_detail") or {},
-            document_path=data.get("document_path") or "",
-            document_filename=data.get("document_filename") or "",
+            document_path=_fit("document_path", data.get("document_path")),
+            document_filename=_fit("document_filename", data.get("document_filename")),
             last_checked_at=utcnow(),
         )
         db.session.add(tender)
@@ -90,16 +110,16 @@ def upsert_tender(data: dict, *, source: TenderSource, import_method: str = "pra
 
     changed = tender.fingerprint != fp
     if changed:
-        tender.reference = data.get("reference") or tender.reference
-        tender.title = data.get("title") or tender.title
-        tender.procuring_entity = data.get("procuring_entity") or tender.procuring_entity
+        tender.reference = _fit("reference", data.get("reference")) or tender.reference
+        tender.title = _fit("title", data.get("title")) or tender.title
+        tender.procuring_entity = _fit("procuring_entity", data.get("procuring_entity")) or tender.procuring_entity
         tender.description = data.get("description") or tender.description
         tender.scope = data.get("scope") or tender.scope
         tender.publish_date = data.get("publish_date") or tender.publish_date
         tender.closing_date = data.get("closing_date") or tender.closing_date
-        tender.status = data.get("status") or tender.status
-        tender.supplier_category_code = data.get("supplier_category_code") or tender.supplier_category_code
-        tender.supplier_category_name = data.get("supplier_category_name") or tender.supplier_category_name
+        tender.status = _fit("status", data.get("status")) or tender.status
+        tender.supplier_category_code = _fit("supplier_category_code", data.get("supplier_category_code")) or tender.supplier_category_code
+        tender.supplier_category_name = _fit("supplier_category_name", data.get("supplier_category_name")) or tender.supplier_category_name
         tender.raw_detail = data.get("raw_detail") or tender.raw_detail
         tender.fingerprint = fp
         tender.updated_at = utcnow()
