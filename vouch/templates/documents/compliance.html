@@ -1,66 +1,217 @@
 {% extends 'base.html' %}
 {% from '_icons.html' import icon with context %}
 {% block title %}Compliance{% endblock %}
-{% block topbar %}Compliance{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div><div class="eyebrow">Compliance</div><h1 style="margin-top:4px">Compliance overview</h1>
-  <p>Document coverage, verification and expiry at a glance.</p></div>
-  <a class="btn btn-primary" href="{{ url_for('documents.upload') }}">{{ icon('upload') }} Upload document</a>
-</div>
 
-<div class="grid grid-4">
-  <a class="stat-tile mint" href="{{ url_for('documents.list_documents', status='verified') }}">
-    <span class="label">Verified</span><span class="value">{{ counts.verified }}</span>
-    <span class="circle-btn">{{ icon('arrow') }}</span></a>
-  <a class="stat-tile butter" href="{{ url_for('documents.list_documents', status='unverified') }}">
-    <span class="label">Unverified</span><span class="value">{{ counts.unverified }}</span>
-    <span class="circle-btn">{{ icon('arrow') }}</span></a>
-  <a class="stat-tile lilac" href="{{ url_for('documents.list_documents', status='expiring') }}">
-    <span class="label">Expiring soon</span><span class="value">{{ counts.expiring }}</span>
-    <span class="circle-btn">{{ icon('arrow') }}</span></a>
-  <a class="stat-tile pink" href="{{ url_for('documents.list_documents', status='expired') }}">
-    <span class="label">Expired</span><span class="value">{{ counts.expired }}</span>
-    <span class="circle-btn">{{ icon('arrow') }}</span></a>
-</div>
+{% set total_docs = docs|length %}
+{% set total_cats = categories|length %}
+{% set covered_cats = namespace(count=0) %}
+{% for c in categories %}
+  {% if docs|selectattr('category_id','equalto',c.id)|list|length > 0 %}
+    {% set covered_cats.count = covered_cats.count + 1 %}
+  {% endif %}
+{% endfor %}
+{% set coverage_pct = ((covered_cats.count * 100) // total_cats) if total_cats > 0 else 0 %}
 
-<div class="grid grid-2" style="margin-top:var(--space-5)">
-  <div class="card mint">
-    <div class="card-head"><div><h3>Coverage by category</h3><div class="card-sub">Where your document set stands</div></div>
-      <a class="circle-btn" href="{{ url_for('documents.upload') }}" title="Upload document">{{ icon('plus') }}</a></div>
-    <div class="table-wrap"><table><thead><tr><th>Category</th><th>Coverage</th><th>Status</th></tr></thead><tbody>
-      {% for c in categories %}
-        {% set matches = docs|selectattr('category_id','equalto',c.id)|list %}
-        {% set verified = matches|selectattr('status_label','equalto','Verified')|list %}
-        <tr>
-          <td><strong>{{ c.name }}</strong>{% if c.typical_mandatory %}<span class="secondary">Often mandatory</span>{% endif %}</td>
-          <td style="min-width:130px">
-            <div class="meter"><div class="progress"><span style="width:{{ (verified|length * 100 // matches|length) if matches else 0 }}%"></span></div>
-              <span class="value">{{ verified|length }}/{{ matches|length if matches else 1 }}</span></div>
-          </td>
-          <td>{% if not matches %}<span class="badge danger">Missing</span>
-              {% elif verified %}<span class="badge success">Verified</span>
-              {% else %}<span class="badge warning">Needs verification</span>{% endif %}</td>
-        </tr>
-      {% endfor %}
-    </tbody></table></div>
+<div class="dash-header-row">
+  <div>
+    <h1>Compliance Overview</h1>
+    <p class="muted" style="margin:4px 0 0;font-size:14px">Document coverage, verification, and expiry tracking at a glance.</p>
   </div>
+  <div class="dash-header-actions">
+    <a class="btn-dark-pill" href="{{ url_for('documents.upload') }}">
+      {{ icon('upload', 'icon-sm') }} Upload document
+    </a>
+  </div>
+</div>
 
-  <div class="card lilac">
-    <div class="card-head"><div><h3>Expiry watch</h3><div class="card-sub">Renew before these dates</div></div>
-      <a class="circle-btn" href="{{ url_for('documents.list_documents') }}" title="All documents">{{ icon('arrow') }}</a></div>
+<!-- Top Row: 3 KPI Cards matching Overview -->
+<section class="kpi-grid">
+  <!-- Green: Verified -->
+  <article class="dash-card kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-brand">
+        <span class="kpi-icon-ring green">
+          <span class="kpi-icon-core">{{ icon('check', 'icon-sm') }}</span>
+        </span>
+        <div class="kpi-label">Verified<br>Documents</div>
+      </div>
+      <a class="kpi-arrow-btn" href="{{ url_for('documents.list_documents', status='verified') }}" title="View verified" aria-label="View verified documents">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+      </a>
+    </div>
+    <div class="kpi-mid">
+      <span class="kpi-value">{{ counts.verified }}</span>
+      <span class="kpi-delta up">of {{ total_docs }} total</span>
+    </div>
+    <div class="kpi-foot">
+      <span class="kpi-meta">{{ icon('shield', 'icon-sm') }} Ready for bids</span>
+      <span class="kpi-pill">{{ coverage_pct }}% categories</span>
+    </div>
+  </article>
+
+  <!-- Blue: Unverified -->
+  <article class="dash-card kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-brand">
+        <span class="kpi-icon-ring blue">
+          <span class="kpi-icon-core">{{ icon('folder', 'icon-sm') }}</span>
+        </span>
+        <div class="kpi-label">Pending<br>Verification</div>
+      </div>
+      <a class="kpi-arrow-btn" href="{{ url_for('documents.list_documents', status='unverified') }}" title="View unverified" aria-label="View pending verification">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+      </a>
+    </div>
+    <div class="kpi-mid">
+      <span class="kpi-value">{{ counts.unverified }}</span>
+      <span class="kpi-delta {{ 'neutral' if counts.unverified == 0 else 'up' }}">
+        {{ 'all checked' if counts.unverified == 0 else 'awaiting review' }}
+      </span>
+    </div>
+    <div class="kpi-foot">
+      <span class="kpi-meta">{{ icon('clipboard', 'icon-sm') }} Compliance vault</span>
+      <span class="kpi-pill">Documents</span>
+    </div>
+  </article>
+
+  <!-- Pink: Expiring / Expired -->
+  <article class="dash-card kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-brand">
+        <span class="kpi-icon-ring pink">
+          <span class="kpi-icon-core">{{ icon('clock', 'icon-sm') }}</span>
+        </span>
+        <div class="kpi-label">Expiring &amp;<br>Expired</div>
+      </div>
+      <a class="kpi-arrow-btn" href="{{ url_for('documents.list_documents', status='expiring') }}" title="View expiring" aria-label="View expiring documents">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+      </a>
+    </div>
+    <div class="kpi-mid">
+      <span class="kpi-value">{{ counts.expiring + counts.expired }}</span>
+      <span class="kpi-delta {{ 'down' if (counts.expiring + counts.expired) > 0 else 'up' }}">
+        {% if counts.expired > 0 %}{{ counts.expired }} expired{% elif counts.expiring > 0 %}{{ counts.expiring }} expiring{% else %}✓ up to date{% endif %}
+      </span>
+    </div>
+    <div class="kpi-foot">
+      <span class="kpi-meta">Renewal watch</span>
+      <span class="kpi-pill">30-day window</span>
+    </div>
+  </article>
+</section>
+
+<!-- Main Content Grid -->
+<div class="secondary-grid" style="grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: start;">
+  <!-- Coverage by category with 1-click upload on missing -->
+  <article class="dash-card">
+    <div class="viz-head">
+      <div>
+        <h3 class="viz-title">Coverage by category</h3>
+        <div class="viz-sub">Click <strong>Upload</strong> on any missing category to attach a file immediately.</div>
+      </div>
+      <span class="kpi-pill">{{ covered_cats.count }}/{{ total_cats }} covered</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Coverage</th>
+            <th>Status &amp; Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in categories %}
+            {% set matches = docs|selectattr('category_id','equalto',c.id)|list %}
+            {% set verified = matches|selectattr('status_label','equalto','Verified')|list %}
+            {% set pct = (verified|length * 100 // matches|length) if matches else 0 %}
+            <tr>
+              <td>
+                <strong>{{ c.name }}</strong>
+                {% if c.typical_mandatory %}<span class="secondary">Often mandatory</span>{% endif %}
+              </td>
+              <td style="min-width:130px;vertical-align:middle">
+                <div class="hatched-track" style="margin-bottom:4px">
+                  <div class="hatched-fill {{ 'green' if verified else 'blue' if matches else 'pink' }}" style="width:{{ pct if matches else 8 }}%"></div>
+                </div>
+                <span class="secondary" style="margin:0">{{ verified|length }}/{{ matches|length if matches else 1 }} verified</span>
+              </td>
+              <td style="vertical-align:middle;white-space:nowrap">
+                {% if not matches %}
+                  <form method="post" action="{{ url_for('documents.upload') }}" enctype="multipart/form-data" style="display:inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="category_id" value="{{ c.id }}">
+                    <input type="hidden" name="next" value="{{ url_for('documents.compliance') }}">
+                    <label class="btn btn-sm btn-primary" style="cursor:pointer;margin:0" title="Click to upload {{ c.name }}">
+                      {{ icon('upload', 'icon-sm') }} Missing · Upload
+                      <input type="file" name="file" accept=".pdf,.doc,.docx,.txt,.md" hidden onchange="this.form.submit()">
+                    </label>
+                  </form>
+                {% elif verified %}
+                  <span class="badge success">Verified</span>
+                {% else %}
+                  <div class="row" style="gap:6px">
+                    <span class="badge warning">Needs verification</span>
+                    <form method="post" action="{{ url_for('documents.upload') }}" enctype="multipart/form-data" style="display:inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <input type="hidden" name="category_id" value="{{ c.id }}">
+                      <input type="hidden" name="next" value="{{ url_for('documents.compliance') }}">
+                      <label class="kpi-pill" style="cursor:pointer;margin:0" title="Upload another file">
+                        + Add
+                        <input type="file" name="file" accept=".pdf,.doc,.docx,.txt,.md" hidden onchange="this.form.submit()">
+                      </label>
+                    </form>
+                  </div>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <!-- Right Column: Expiry Watch -->
+  <article class="dash-card">
+    <div class="viz-head">
+      <div>
+        <h3 class="viz-title">Expiry watch</h3>
+        <div class="viz-sub">Renew before these dates</div>
+      </div>
+      <a class="kpi-pill" href="{{ url_for('documents.list_documents') }}">All docs →</a>
+    </div>
+
     {% set dated = docs|selectattr('expiry_date')|list %}
     {% if dated %}
-      {% for d in dated %}
-        <a class="quick-item" href="{{ url_for('documents.list_documents') }}">
-          <span class="icon-circle">{{ icon('clock') }}</span>
-          <span style="min-width:0"><span class="title" style="display:block">{{ d.name }}</span>
-            <span class="sub" style="display:block">{{ d.status_label }} · {{ d.expiry_date.strftime('%d %b %Y') }}</span></span>
-        </a>
-      {% endfor %}
-    {% else %}<div class="empty"><div class="empty-icon">{{ icon('folder') }}</div><h3>No expiry dates recorded</h3>
-      <p>Add an expiry date when you upload renewable documents.</p></div>{% endif %}
-    <div class="alert info" style="margin-top:var(--space-3)">Expiry reminders are created in-app. Email reminders require SMTP configuration.</div>
-  </div>
+      <div class="mini-list">
+        {% for d in dated %}
+          <a class="mini-list-row" href="{{ url_for('documents.list_documents') }}">
+            <div class="row" style="gap:10px;min-width:0">
+              <span class="attention-dot">{{ icon('clock', 'icon-sm') }}</span>
+              <div style="min-width:0">
+                <div class="mini-list-title">{{ d.name }}</div>
+                <div class="mini-list-sub">{{ d.status_label }} · {{ d.expiry_date.strftime('%d %b %Y') }}</div>
+              </div>
+            </div>
+            <span class="badge {{ 'danger' if d.status_label == 'Expired' else 'warning' if d.status_label == 'Expiring soon' else 'success' }}">
+              {{ d.status_label }}
+            </span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty" style="padding:36px 16px">
+        <div class="empty-icon">{{ icon('folder') }}</div>
+        <h3>No expiry dates recorded</h3>
+        <p style="font-size:13px">Add an expiry date when you upload renewable documents.</p>
+      </div>
+    {% endif %}
+
+    <div class="alert info compact" style="margin-top:16px;margin-bottom:0">
+      Expiry reminders are created in-app. Email reminders require SMTP configuration.
+    </div>
+  </article>
 </div>
 {% endblock %}

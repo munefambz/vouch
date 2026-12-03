@@ -11,7 +11,7 @@
     <div class="form-row"><label for="name">Document name</label><input id="name" name="name" placeholder="e.g. 2026 Tax Clearance Certificate"></div>
     <div class="form-row"><label for="category_id">Category</label>
       <select id="category_id" name="category_id"><option value="">Uncategorised</option>
-      {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+      {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if selected_category_id == c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
     <div class="form-row"><label for="expiry_date">Expiry date, if applicable</label>
       <input id="expiry_date" name="expiry_date" type="date"></div>
     <div class="form-row"><label for="notes">Notes</label><textarea id="notes" name="notes"></textarea></div>

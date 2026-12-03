@@ -89,10 +89,19 @@ def upload():
             db.session.commit()
             audit("document.upload", "document", doc.id, business_id=business.id)
             flash("Document uploaded. It is unverified until an authorised user confirms it.", "success")
+            next_url = request.form.get("next", "")
+            if next_url.startswith("/"):
+                return redirect(next_url)
             return redirect(url_for("documents.list_documents"))
         except (UploadError, ValueError) as exc:
             flash(str(exc), "error")
-    return render_template("documents/upload.html", categories=categories, business=business)
+    selected_category_id = request.args.get("category_id", type=int)
+    return render_template(
+        "documents/upload.html",
+        categories=categories,
+        business=business,
+        selected_category_id=selected_category_id,
+    )
 
 
 @documents_bp.route("/documents/<int:doc_id>/verify", methods=["POST"])
