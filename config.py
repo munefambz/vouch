@@ -57,6 +57,13 @@ class Config:
     SMTP_USER = os.getenv("SMTP_USER", "")
     SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
     SMTP_FROM = os.getenv("SMTP_FROM", "Vouch <no-reply@vouch.local>")
+    # Absolute base URL used in notification emails (links must work outside a request).
+    PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+    # Assess newly synced tenders and queue match notifications without a browser session.
+    AUTO_MATCH_NOTIFICATIONS = _bool("AUTO_MATCH_NOTIFICATIONS", True)
+    AUTO_MATCH_LIMIT = int(os.getenv("AUTO_MATCH_LIMIT", "5"))
+    # Opt active users into match emails (otherwise notification preferences default to off).
+    AUTO_EMAIL_NOTIFICATIONS = _bool("AUTO_EMAIL_NOTIFICATIONS", False)
 
     UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", str(BASE_DIR / "instance" / "uploads"))
 

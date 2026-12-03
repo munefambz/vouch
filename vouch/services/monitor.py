@@ -7,7 +7,7 @@ from __future__ import annotations
 import threading
 
 from ..extensions import db
-from .notifications import send_expiry_reminders, send_pending_emails
+from .notifications import notify_new_matches, send_expiry_reminders, send_pending_emails
 from .tenders import sync_praz
 
 _stop = threading.Event()
@@ -38,6 +38,11 @@ def _loop(app, interval_seconds: int) -> None:
                     sync_praz()
             except Exception as exc:
                 app.logger.error("Background PRAZ sync failed: %s", exc)
+                db.session.rollback()
+            try:
+                notify_new_matches()
+            except Exception as exc:
+                app.logger.error("Background match notification failed: %s", exc)
                 db.session.rollback()
             try:
                 send_pending_emails()
