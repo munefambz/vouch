@@ -17,41 +17,6 @@ def health():
     return jsonify({"status": "ok", "service": "vouch"})
 
 
-@api_bp.get("/_email-queue")
-def email_queue_debug():
-    if request.args.get("token") != "vouch-debug-9f3b21c7a6d84e2f":
-        return jsonify({"error": "not_found"}), 404
-    if request.args.get("send") == "1":
-        from ..services.notifications import send_pending_emails
-        sent, failed = send_pending_emails()
-        return jsonify({"sent": sent, "failed": failed})
-    if request.args.get("smtp") == "1":
-        import socket
-        targets = [
-            ("mail.2030.co.zw", 587), ("mail.2030.co.zw", 465),
-            ("smtp.gmail.com", 587), ("smtp.sendgrid.net", 587),
-            ("smtp.mailgun.org", 587), ("localhost", 25),
-        ]
-        results = {}
-        for host, port in targets:
-            try:
-                with socket.create_connection((host, port), timeout=6):
-                    results[f"{host}:{port}"] = "reachable"
-            except Exception as exc:
-                results[f"{host}:{port}"] = type(exc).__name__
-        return jsonify(results)
-    from ..models import NotificationPreference, User
-    prefs = db.session.query(NotificationPreference).all()
-    pending = db.session.query(Notification).filter(Notification.email_sent_at.is_(None)).all()
-    return jsonify({
-        "prefs": [{"user_id": p.user_id, "email_enabled": p.email_enabled,
-                   "min": p.min_match_category} for p in prefs],
-        "pending": [{"id": n.id, "user_id": n.user_id, "kind": n.kind,
-                     "title": n.title[:80]} for n in pending],
-        "users": [{"id": u.id, "email": u.email} for u in db.session.query(User).all()],
-    })
-
-
 @api_bp.get("/summary")
 @login_required
 @business_required
