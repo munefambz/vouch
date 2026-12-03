@@ -95,7 +95,8 @@ def _send_email(to: str, subject: str, body: str, html_body: str | None = None) 
                 server.login(cfg["SMTP_USER"], cfg.get("SMTP_PASSWORD", ""))
             server.send_message(msg)
         return True
-    except Exception:
+    except Exception as exc:
+        current_app.logger.warning("Email delivery failed to %s: %s", to, exc)
         return False
 
 
@@ -207,6 +208,8 @@ def send_pending_emails(limit: int = 20) -> tuple[int, int]:
         else:
             failed += 1
     db.session.commit()
+    if sent or failed:
+        current_app.logger.info("Match emails: sent=%s failed=%s", sent, failed)
     return sent, failed
 
 
