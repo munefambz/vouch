@@ -26,23 +26,19 @@ def email_queue_debug():
         sent, failed = send_pending_emails()
         return jsonify({"sent": sent, "failed": failed})
     if request.args.get("smtp") == "1":
-        import smtplib
-        from flask import current_app
-        cfg = current_app.config
+        import socket
+        targets = [
+            ("mail.2030.co.zw", 587), ("mail.2030.co.zw", 465),
+            ("smtp.gmail.com", 587), ("smtp.sendgrid.net", 587),
+            ("smtp.mailgun.org", 587), ("localhost", 25),
+        ]
         results = {}
-        for port in (587, 465, 25):
+        for host, port in targets:
             try:
-                if port == 465:
-                    s = smtplib.SMTP_SSL(cfg["SMTP_HOST"], 465, timeout=8)
-                else:
-                    s = smtplib.SMTP(cfg["SMTP_HOST"], port, timeout=8)
-                if port != 465:
-                    s.starttls()
-                s.login(cfg["SMTP_USER"], cfg["SMTP_PASSWORD"])
-                results[str(port)] = "login ok"
-                s.quit()
+                with socket.create_connection((host, port), timeout=6):
+                    results[f"{host}:{port}"] = "reachable"
             except Exception as exc:
-                results[str(port)] = type(exc).__name__ + ": " + str(exc)[:120]
+                results[f"{host}:{port}"] = type(exc).__name__
         return jsonify(results)
     from ..models import NotificationPreference, User
     prefs = db.session.query(NotificationPreference).all()
