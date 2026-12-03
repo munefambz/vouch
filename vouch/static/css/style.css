@@ -825,6 +825,46 @@ textarea { min-height: 104px; resize: vertical; }
 .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
 .filters .form-row { margin: 0; min-width: 150px; }
 
+/* ---------- Option Picker Pills (Onboarding & Profile) ---------- */
+.pick-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pick-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--shell);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.pick-pill input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.pick-pill:hover {
+  background: var(--surface-2);
+}
+.pick-pill.selected {
+  background: var(--text);
+  color: #fff;
+  border-color: var(--text);
+}
+.pick-other-wrap {
+  margin-top: 8px;
+}
+
 /* ---------- Badges, alerts, stats ---------- */
 .badge {
   display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 999px;

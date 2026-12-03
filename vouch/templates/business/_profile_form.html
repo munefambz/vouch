@@ -1,3 +1,45 @@
+{% macro option_picker(field, label, options, raw_value, mode='multi', other_placeholder='Specify other (comma-separated)') %}
+  {% set saved = [] %}
+  {% for part in (raw_value or '').split(',') %}
+    {% if part.strip() %}{% set _ = saved.append(part.strip()) %}{% endif %}
+  {% endfor %}
+  {% set custom = [] %}
+  {% for item in saved %}
+    {% if item not in options %}{% set _ = custom.append(item) %}{% endif %}
+  {% endfor %}
+  {% set has_other = custom|length > 0 %}
+  <div class="form-row">
+    <label>{{ label }}</label>
+    <div class="pick-group" data-pick-field="{{ field }}" data-pick-mode="{{ mode }}">
+      <input type="hidden" name="{{ field }}" value="{{ raw_value or '' }}">
+      {% for opt in options %}
+        {% set checked = opt in saved %}
+        <label class="pick-pill {{ 'selected' if checked }}">
+          <input type="{{ 'radio' if mode == 'single' else 'checkbox' }}"
+                 name="_pick_{{ field }}"
+                 value="{{ opt }}"
+                 {% if checked %}checked{% endif %}>
+          <span>{{ opt }}</span>
+        </label>
+      {% endfor %}
+      <label class="pick-pill {{ 'selected' if has_other }}">
+        <input type="{{ 'radio' if mode == 'single' else 'checkbox' }}"
+               name="_pick_{{ field }}"
+               value="__other__"
+               data-other-toggle
+               {% if has_other %}checked{% endif %}>
+        <span>+ Other</span>
+      </label>
+    </div>
+    <div class="pick-other-wrap" data-other-box="{{ field }}" {% if not has_other %}hidden{% endif %}>
+      <input type="text"
+             data-other-input="{{ field }}"
+             placeholder="{{ other_placeholder }}"
+             value="{{ custom|join(', ') }}">
+    </div>
+  </div>
+{% endmacro %}
+
 <form method="post" action="{{ action }}" class="stack">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
@@ -11,8 +53,6 @@
         <input id="trading_name" name="trading_name" value="{{ data.get('trading_name','') }}"></div>
       <div class="form-row"><label for="registration_number">Registration number</label>
         <input id="registration_number" name="registration_number" value="{{ data.get('registration_number','') }}"></div>
-      <div class="form-row"><label for="business_type">Business type</label>
-        <input id="business_type" name="business_type" placeholder="e.g. Private company (Pty) Ltd" value="{{ data.get('business_type','') }}"></div>
       <div class="form-row"><label for="location">Location</label>
         <input id="location" name="location" placeholder="e.g. Harare, Zimbabwe" value="{{ data.get('location','') }}"></div>
       <div class="form-row"><label for="year_established">Year established</label>
@@ -21,9 +61,19 @@
         <input id="website" name="website" value="{{ data.get('website','') }}"></div>
       <div class="form-row"><label for="contact_phone">Contact phone</label>
         <input id="contact_phone" name="contact_phone" value="{{ data.get('contact_phone','') }}"></div>
+      <div class="form-row"><label for="contact_email">Contact email</label>
+        <input id="contact_email" name="contact_email" type="email" value="{{ data.get('contact_email','') }}"></div>
     </div>
-    <div class="form-row"><label for="contact_email">Contact email</label>
-      <input id="contact_email" name="contact_email" type="email" value="{{ data.get('contact_email','') }}"></div>
+
+    {{ option_picker(
+      'business_type',
+      'Business type',
+      ['Private Limited (Pvt) Ltd', 'Private Business Corporation (PBC)', 'Sole Proprietor', 'Partnership', 'Public Limited Company (Plc)', 'NGO / Non-Profit', 'Cooperative'],
+      data.get('business_type', ''),
+      mode='single',
+      other_placeholder='Specify your business type'
+    ) }}
+
     <div class="form-row"><label for="description">Company description</label>
       <textarea id="description" name="description" placeholder="What does your business do, and what makes it capable?">{{ data.get('description','') }}</textarea>
       <span class="hint">This helps Vouch suggest the right tenders. Be specific about what you supply or do.</span></div>
@@ -31,15 +81,24 @@
 
   <section class="form-section">
     <h3>Capabilities</h3>
-    <p class="hint">Separate multiple items with commas. You can refine these later.</p>
+    <p class="hint">Select all that apply, or separate multiple custom items with commas.</p>
+
+    {{ option_picker(
+      'industries',
+      'Industries',
+      ['Construction & Civil Works', 'ICT & Telecoms', 'Office Supplies & Stationery', 'Protective Clothing & PPE', 'Medical & Pharmaceuticals', 'Transport & Logistics', 'Cleaning & Facilities', 'Security Services', 'Printing & Branding', 'Catering & Hospitality', 'Engineering & Electrical', 'Consultancy & Training'],
+      data.get('industries', ''),
+      mode='multi',
+      other_placeholder='Add other industries (comma-separated)'
+    ) }}
+
     <div class="grid grid-2">
-      <div class="form-row"><label for="industries">Industries</label><input id="industries" name="industries" value="{{ data.get('industries','') }}"></div>
-      <div class="form-row"><label for="products">Products</label><input id="products" name="products" value="{{ data.get('products','') }}"></div>
-      <div class="form-row"><label for="services">Services</label><input id="services" name="services" value="{{ data.get('services','') }}"></div>
-      <div class="form-row"><label for="regions">Areas of operation</label><input id="regions" name="regions" value="{{ data.get('regions','') }}"></div>
+      <div class="form-row"><label for="products">Products</label><input id="products" name="products" placeholder="e.g. Safety boots, laptops, solar panels" value="{{ data.get('products','') }}"></div>
+      <div class="form-row"><label for="services">Services</label><input id="services" name="services" placeholder="e.g. Network installation, building maintenance" value="{{ data.get('services','') }}"></div>
+      <div class="form-row"><label for="regions">Areas of operation</label><input id="regions" name="regions" placeholder="e.g. Harare, Bulawayo, Nationwide" value="{{ data.get('regions','') }}"></div>
       <div class="form-row"><label for="specialisations">Specialisations</label><input id="specialisations" name="specialisations" value="{{ data.get('specialisations','') }}"></div>
-      <div class="form-row"><label for="experience">Relevant experience</label><input id="experience" name="experience" value="{{ data.get('experience','') }}"></div>
     </div>
+    <div class="form-row"><label for="experience">Relevant experience</label><input id="experience" name="experience" value="{{ data.get('experience','') }}"></div>
     <div class="form-row"><label for="projects">Previous projects or contracts</label>
       <input id="projects" name="projects" value="{{ data.get('projects','') }}"></div>
     <div class="form-row"><label for="category_codes">Supplier categories</label>
@@ -49,14 +108,37 @@
 
   <section class="form-section">
     <h3>Procurement preferences</h3>
-    <p class="hint">Help Vouch prioritise relevant opportunities.</p>
-    <div class="grid grid-2">
-      <div class="form-row"><label for="tender_types">Types of tenders wanted</label><input id="tender_types" name="tender_types" value="{{ data.get('tender_types','') }}"></div>
-      <div class="form-row"><label for="sectors">Procuring sectors of interest</label><input id="sectors" name="sectors" value="{{ data.get('sectors','') }}"></div>
-    </div>
-    <div class="form-row"><label for="geographies">Geographic preferences</label><input id="geographies" name="geographies" value="{{ data.get('geographies','') }}"></div>
+    <p class="hint">Select the options that match what you want to bid on so Vouch prioritises the right opportunities.</p>
+
+    {{ option_picker(
+      'tender_types',
+      'Types of tenders wanted',
+      ['Goods & Supplies', 'Services', 'Works & Construction', 'Consultancy', 'ICT & Software', 'Maintenance & Repairs', 'Framework Agreements'],
+      data.get('tender_types', ''),
+      mode='multi',
+      other_placeholder='Specify other tender types (comma-separated)'
+    ) }}
+
+    {{ option_picker(
+      'sectors',
+      'Procuring sectors of interest',
+      ['Government Ministries', 'Local Authorities / Councils', 'Parastatals & State Enterprises', 'Healthcare & Hospitals', 'Education & Universities', 'Energy & Utilities', 'Infrastructure & Transport', 'Agriculture & Rural Development', 'NGOs & Development Partners', 'Private Sector'],
+      data.get('sectors', ''),
+      mode='multi',
+      other_placeholder='Specify other procuring sectors (comma-separated)'
+    ) }}
+
+    {{ option_picker(
+      'geographies',
+      'Geographic preferences',
+      ['Nationwide (All Zimbabwe)', 'Harare', 'Bulawayo', 'Manicaland', 'Mashonaland Central', 'Mashonaland East', 'Mashonaland West', 'Masvingo', 'Matabeleland North', 'Matabeleland South', 'Midlands', 'Regional (SADC)'],
+      data.get('geographies', ''),
+      mode='multi',
+      other_placeholder='Specify other locations (comma-separated)'
+    ) }}
+
     <div class="form-row"><label for="capacity_notes">Financial / operational capacity</label>
-      <textarea id="capacity_notes" name="capacity_notes">{{ data.get('capacity_notes','') }}</textarea></div>
+      <textarea id="capacity_notes" name="capacity_notes" placeholder="e.g. Fleet size, warehouse capacity, maximum contract value">{{ data.get('capacity_notes','') }}</textarea></div>
   </section>
 
   <div class="row">

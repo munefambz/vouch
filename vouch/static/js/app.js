@@ -274,4 +274,45 @@
       });
     });
   });
+
+  // Option picker pills (+ Other) for onboarding & business profile
+  $$("[data-pick-field]").forEach((group) => {
+    const field = group.dataset.pickField;
+    const hiddenInput = group.querySelector(`input[type="hidden"][name="${field}"]`);
+    const otherToggle = group.querySelector("[data-other-toggle]");
+    const otherBox = document.querySelector(`[data-other-box="${field}"]`);
+    const otherInput = document.querySelector(`[data-other-input="${field}"]`);
+
+    function syncPicker() {
+      const selected = [];
+      group.querySelectorAll(".pick-pill").forEach((pill) => {
+        const inp = pill.querySelector("input");
+        if (!inp) return;
+        pill.classList.toggle("selected", inp.checked);
+        if (inp.checked && inp.value !== "__other__") {
+          selected.push(inp.value);
+        }
+      });
+      if (otherToggle && otherBox) {
+        otherBox.hidden = !otherToggle.checked;
+        if (otherToggle.checked && otherInput) {
+          const custom = otherInput.value
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          selected.push(...custom);
+        }
+      }
+      if (hiddenInput) hiddenInput.value = selected.join(", ");
+    }
+
+    group.addEventListener("change", (event) => {
+      syncPicker();
+      if (event.target === otherToggle && otherToggle.checked && otherInput) {
+        otherInput.focus();
+      }
+    });
+    otherInput?.addEventListener("input", syncPicker);
+    syncPicker();
+  });
 })();
