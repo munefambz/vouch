@@ -21,6 +21,10 @@ def health():
 def email_queue_debug():
     if request.args.get("token") != "vouch-debug-9f3b21c7a6d84e2f":
         return jsonify({"error": "not_found"}), 404
+    if request.args.get("send") == "1":
+        from ..services.notifications import send_pending_emails
+        sent, failed = send_pending_emails()
+        return jsonify({"sent": sent, "failed": failed})
     from ..models import NotificationPreference, User
     prefs = db.session.query(NotificationPreference).all()
     pending = db.session.query(Notification).filter(Notification.email_sent_at.is_(None)).all()
