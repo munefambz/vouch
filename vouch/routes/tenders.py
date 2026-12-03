@@ -213,3 +213,20 @@ def tender_document(tender_id: int):
     if not path.is_file():
         abort(404)
     return send_file(path, as_attachment=True, download_name=secure_filename(tender.document_filename))
+
+
+@tenders_bp.route("/opportunities/sync-praz", methods=["POST"])
+@login_required
+@business_required
+def sync_live_praz():
+    from ..services.tenders import sync_praz
+
+    log = sync_praz()
+    if log.status == "failed":
+        flash(f"PRAZ sync failed: {log.error or 'portal unreachable'}", "error")
+    else:
+        flash(
+            f"PRAZ sync complete: {log.imported_count} new, {log.updated_count} updated.",
+            "success",
+        )
+    return redirect(url_for("tenders.opportunities"))

@@ -7,6 +7,10 @@
   <div><div class="eyebrow">Personalised feed</div><h1 style="margin-top:4px">Procurement opportunities</h1>
   <p>Prioritised for {{ business.display_name }}. See why each one fits and what you still need.</p></div>
   <div class="row">
+    <form method="post" action="{{ url_for('tenders.sync_live_praz') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn" type="submit">{{ icon('download') }} Sync PRAZ tenders</button>
+    </form>
     <a class="btn" href="{{ url_for('tenders.opportunities', rank='1', q=search, status=status_filter, match=match_filter, closing=closing_filter) }}">{{ icon('spark') }} Improve suggestions</a>
     <form method="post" action="{{ url_for('tenders.refresh_matches') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

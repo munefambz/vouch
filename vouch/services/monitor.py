@@ -16,6 +16,18 @@ _thread: threading.Thread | None = None
 
 def _loop(app, interval_seconds: int) -> None:
     tick = 0
+    # On a fresh database (e.g. first deploy), sync PRAZ immediately instead of waiting 15 minutes.
+    with app.app_context():
+        try:
+            from flask import current_app
+            from ..models import Tender
+
+            if current_app.config.get("PRAZ_ENABLED") and db.session.query(Tender).count() == 0:
+                sync_praz()
+        except Exception as exc:
+            app.logger.error("Initial PRAZ sync failed: %s", exc)
+            db.session.rollback()
+
     while not _stop.wait(interval_seconds):
         tick += 1
         with app.app_context():
