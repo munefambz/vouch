@@ -42,8 +42,8 @@ class Config:
     PRAZ_USER_AGENT = os.getenv(
         "PRAZ_USER_AGENT", "VouchTenderMonitor/1.0 (+procurement-readiness-platform)"
     )
-    # Optional CA bundle override. By default the adapter uses certifi's roots
-    # plus the intermediate certificate PRAZ omits from its TLS chain.
+    # Optional CA bundle override. By default the adapter uses the self-contained
+    # root + intermediate bundle shipped for PRAZ's incomplete TLS chain.
     PRAZ_CA_BUNDLE = os.getenv("PRAZ_CA_BUNDLE", "") or True
     # If Python's TLS stack cannot verify the chain, retry with `curl` using the
     # same CA bundle (still verified — never -k/--insecure).

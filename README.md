@@ -89,11 +89,11 @@ It does not authenticate, bypass access controls, or describe itself as an offic
 The PRAZ server sends only its leaf certificate and omits the intermediate CA, so `requests` and
 `curl` can fail verification with `unable to get local issuer certificate` (curl error 60) on
 systems that do not fetch the issuer from the certificate's AIA URL. The adapter therefore uses a
-CA bundle combining certifi's roots with the missing public intermediate
-(`vouch/sources/certs/SectigoPublicServerAuthenticationCADVR36.pem`), rebuilt in a temporary file at
-runtime. Verification stays fully enabled — there is no `-k`/`--insecure` fallback. If PRAZ later
-changes certificate authority, update that intermediate file or set `PRAZ_CA_BUNDLE` to a CA bundle
-containing the new chain.
+self-contained CA bundle (`vouch/sources/certs/praz-ca-bundle.pem`) holding the public Sectigo root
+and the intermediate the server omits. It works on any host without depending on the platform trust
+store, certifi, or a writable temp directory. Verification stays fully enabled — there is no
+`-k`/`--insecure` fallback. If PRAZ later changes certificate authority, update that bundle or set
+`PRAZ_CA_BUNDLE` to a CA file containing the new chain.
 
 Manual import remains fully functional: **Admin → Import tender** uploads a document and records
 source/reference/dates, then CAIMEX analyses it from the tender page.

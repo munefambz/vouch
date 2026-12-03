@@ -7,17 +7,13 @@ access controls, or claim to be an official API. Manual import remains available
 """
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 import time
 from datetime import datetime
-from functools import lru_cache
 from pathlib import Path
-from tempfile import gettempdir
 from urllib.parse import urljoin
 
-import certifi
 import requests
 from bs4 import BeautifulSoup
 from flask import current_app
@@ -28,23 +24,16 @@ DATE_FORMATS = ("%d-%b-%Y %I:%M %p", "%d-%b-%Y", "%d-%m-%Y %I:%M %p", "%d/%m/%Y"
 
 # PRAZ serves only its leaf certificate, omitting the intermediate CA. Systems that
 # do not fetch the issuer from the certificate's AIA URL (e.g. Linux/curl) then fail
-# with "unable to get local issuer certificate". This public intermediate was
-# downloaded from the leaf's AIA URI; the matching root is already in certifi.
-# Bundling the intermediate keeps TLS verification fully enabled everywhere.
-_INTERMEDIATE_PEM = Path(__file__).with_name("certs") / "SectigoPublicServerAuthenticationCADVR36.pem"
+# with "unable to get local issuer certificate". This self-contained bundle holds
+# the public Sectigo root and the intermediate from the leaf's AIA URI, so TLS can
+# be verified on any host without relying on the platform trust store or certifi.
+# Verification stays fully enabled — there is no -k/--insecure fallback.
+_CA_BUNDLE = Path(__file__).with_name("certs") / "praz-ca-bundle.pem"
 
 
-@lru_cache(maxsize=1)
 def praz_ca_bundle() -> str:
-    """Path to a CA bundle containing certifi's roots plus the PRAZ intermediate."""
-    content = Path(certifi.where()).read_text() + "\n" + _INTERMEDIATE_PEM.read_text()
-    path = Path(gettempdir()) / "vouch-praz-ca-bundle.pem"
-    if not path.exists() or path.read_text() != content:
-        # Atomic replace so concurrent workers never read a half-written bundle.
-        pending = path.with_suffix(".pem.tmp")
-        pending.write_text(content)
-        os.replace(pending, path)
-    return str(path)
+    """Path to the bundled CA chain used to verify PRAZ's incomplete TLS chain."""
+    return str(_CA_BUNDLE)
 
 
 def parse_date(value: str):
@@ -108,7 +97,9 @@ class PrazAdapter(SourceAdapter):
                 last = str(exc)
             if i < attempts:
                 time.sleep(2 ** i)
-        raise RuntimeError(last or "Unable to retrieve public page")
+        raise RuntimeError(
+            f"{last or 'Unable to retrieve public page'} (CA bundle: {self.ca_bundle})"
+        )
 
     def fetch_listings(self, max_pages: int | None = None) -> list[dict]:
         pages = min(max_pages or self.max_pages, self.max_pages)

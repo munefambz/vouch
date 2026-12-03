@@ -61,20 +61,18 @@ def test_parse_detail(app, monkeypatch):
     assert "PARKS AND WILDLIFE" in detail["procuring_entity"]
 
 
-def test_default_ca_bundle_includes_praz_intermediate(app):
-    """The default bundle must add the intermediate PRAZ omits, without disabling TLS."""
+def test_default_ca_bundle_includes_root_and_intermediate(app):
+    """The default bundle must be self-contained: root + the intermediate PRAZ omits."""
     from pathlib import Path
 
-    import certifi
+    from vouch.sources.praz import PrazAdapter, praz_ca_bundle
 
-    from vouch.sources.praz import _INTERMEDIATE_PEM, PrazAdapter, praz_ca_bundle
-
+    certs = Path(__file__).resolve().parents[1] / "vouch" / "sources" / "certs"
     bundle = Path(praz_ca_bundle())
     content = bundle.read_text()
     assert bundle.exists()
-    assert _INTERMEDIATE_PEM.read_text().strip() in content
-    assert content.count("BEGIN CERTIFICATE") == \
-        Path(certifi.where()).read_text().count("BEGIN CERTIFICATE") + 1
+    assert content.count("BEGIN CERTIFICATE") == 2
+    assert (certs / "SectigoPublicServerAuthenticationCADVR36.pem").read_text().strip() in content
 
     with app.test_request_context():
         assert PrazAdapter().ca_bundle == str(bundle)
