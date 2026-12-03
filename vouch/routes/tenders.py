@@ -5,7 +5,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from flask import (
-    Blueprint, abort, flash, redirect, render_template, request, send_file, url_for,
+    Blueprint, abort, current_app, flash, redirect, render_template, request, send_file, url_for,
 )
 from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
@@ -98,8 +98,11 @@ def opportunities():
 def refresh_matches():
     business = current_business()
     try:
-        results = assess_tenders(business, db.session.query(Tender).order_by(Tender.id).all(),
-                                 user_id=current_user.id, limit=5)
+        results = assess_tenders(
+            business, db.session.query(Tender).order_by(Tender.id).all(),
+            user_id=current_user.id,
+            limit=int(current_app.config.get("AUTO_MATCH_LIMIT", 5)),
+        )
         notified = 0
         for assessment in results:
             note = create_notification(
