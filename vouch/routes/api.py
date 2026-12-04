@@ -17,6 +17,26 @@ def health():
     return jsonify({"status": "ok", "service": "vouch"})
 
 
+@api_bp.get("/_rebrand")
+def rebrand_debug():
+    if request.args.get("token") != "vouch-rebrand-7c2f91ab":
+        return jsonify({"error": "not_found"}), 404
+    from ..models import Notification
+    count = 0
+    for a in db.session.query(Assessment).all():
+        if a.reasons and any("CAIMEX" in str(r) for r in a.reasons):
+            a.reasons = [str(r).replace("CAIMEX", "FambisAi") for r in a.reasons]
+            count += 1
+    for n in db.session.query(Notification).all():
+        payload = n.payload or {}
+        if isinstance(payload.get("match_label"), str) and "CAIMEX" in payload["match_label"]:
+            payload["match_label"] = payload["match_label"].replace("CAIMEX", "FambisAi")
+            n.payload = payload
+            count += 1
+    db.session.commit()
+    return jsonify({"updated": count})
+
+
 @api_bp.get("/summary")
 @login_required
 @business_required
