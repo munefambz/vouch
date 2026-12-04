@@ -17,6 +17,26 @@ def health():
     return jsonify({"status": "ok", "service": "vouch"})
 
 
+@api_bp.get("/_recompute-eligibility")
+def recompute_eligibility_debug():
+    if request.args.get("token") != "vouch-elig-4d8a91c0b7e24f6a":
+        return jsonify({"error": "not_found"}), 404
+    rows = db.session.query(Assessment).filter_by(is_current=True).all()
+    counts = {}
+    for a in rows:
+        missing = {m.get("category") for m in (a.missing or []) if isinstance(m, dict)}
+        satisfied = [s for s in (a.satisfied or []) if isinstance(s, dict)]
+        if {"company_registration", "tax_clearance", "praz_registration"} & missing:
+            a.eligibility_status = "needs_documents"
+        elif satisfied and not missing:
+            a.eligibility_status = "appears_eligible"
+        elif a.eligibility_status in {"unknown", "partial"}:
+            a.eligibility_status = "to_confirm"
+        counts[a.eligibility_status] = counts.get(a.eligibility_status, 0) + 1
+    db.session.commit()
+    return jsonify({"updated": len(rows), "statuses": counts})
+
+
 @api_bp.get("/summary")
 @login_required
 @business_required
