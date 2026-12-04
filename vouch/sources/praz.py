@@ -200,6 +200,12 @@ class PrazAdapter(SourceAdapter):
                     return labels[name]
             return ""
 
+        # The bulletin board exposes a separate document-preview page per tender.
+        doc_link = soup.select_one('a[href_path*="tender_doc_view"]')
+        doc_url = ""
+        if doc_link and doc_link.get("href_path"):
+            doc_url = urljoin(self.base_url, doc_link["href_path"])
+
         # Lots and item descriptions strengthen semantic matching.
         body = soup.get_text(" ", strip=True)
         return {
@@ -218,4 +224,5 @@ class PrazAdapter(SourceAdapter):
             "raw_detail": labels,
             "detail_text": body[:12000],
             "detail_url": url,
+            "tender_documents_url": doc_url,
         }

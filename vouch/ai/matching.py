@@ -210,13 +210,13 @@ def _eligibility_checks(business: Business, tender: Tender, user_id=None) -> dic
         category = _document_category_for(req.description)
         if p is None:
             verdict = "unknown"
-            detail = "CAIMEX could not assess this requirement — manual verification required."
+            detail = "FambisAi could not assess this requirement — manual verification required."
         elif p >= 0.7:
             verdict = "appears_satisfied"
-            detail = f"CAIMEX assessment: evidence appears present (confidence {p:.2f})."
+            detail = f"FambisAi assessment: evidence appears present (confidence {p:.2f})."
         elif p <= 0.25:
             verdict = "requires_verification"
-            detail = f"CAIMEX found no clear evidence (confidence {p:.2f}). Verify manually."
+            detail = f"FambisAi found no clear evidence (confidence {p:.2f}). Verify manually."
             if category in missing_categories and p <= 0.15:
                 disqualifiers.append({
                     "requirement": req.description[:400],
@@ -226,7 +226,7 @@ def _eligibility_checks(business: Business, tender: Tender, user_id=None) -> dic
                 })
         else:
             verdict = "unknown"
-            detail = f"CAIMEX assessment inconclusive (confidence {p:.2f}). Manual verification required."
+            detail = f"FambisAi assessment inconclusive (confidence {p:.2f}). Manual verification required."
         checks.append({
             "requirement": req.description[:600],
             "verdict": verdict,
@@ -240,14 +240,43 @@ def _eligibility_checks(business: Business, tender: Tender, user_id=None) -> dic
         status = "unknown"
     if disqualifiers:
         status = "not_met"
+
+    if status == "unknown":
+        # The AI decision endpoint is often unavailable for this key. Fall back to a
+        # transparent document-based rule so the card still says something useful.
+        core_missing = {"company_registration", "tax_clearance", "praz_registration"} & missing_categories
+        if core_missing:
+            status = "needs_documents"
+            checks.append({
+                "requirement": "Core registration documents",
+                "verdict": "requires_verification",
+                "detail": "Missing or unverified: " + ", ".join(sorted(core_missing)),
+                "confidence": None, "evidence": "Checked against your business documents",
+            })
+        elif doc_checks and not missing_categories:
+            status = "appears_eligible"
+            checks.append({
+                "requirement": "Core registration documents",
+                "verdict": "appears_satisfied",
+                "detail": "Core documents are verified in your profile",
+                "confidence": None, "evidence": "Checked against your business documents",
+            })
+        else:
+            status = "to_confirm"
+
+    notes = {
+        "needs_documents": "Core documents are missing or unverified. Confirm with the tender document.",
+        "appears_eligible": "Based on your verified documents only — not an official eligibility decision.",
+        "to_confirm": "Not enough evidence to judge eligibility. Confirm with the procuring entity.",
+    }
     return {"status": status, "checks": checks, "disqualifiers": disqualifiers,
-            "note": "AI interpretation only. Confirm with the procuring entity before submitting."}
+            "note": notes.get(status, "AI interpretation only. Confirm with the procuring entity before submitting.")}
 
 
 def _chat_relevance(business: Business, tender: Tender) -> float | None:
     """Fallback when the key cannot call the embedding endpoint.
 
-    This is a real CAIMEX chat call, clearly labelled as chat-based relevance —
+    This is a real FambisAi chat call, clearly labelled as chat-based relevance —
     it is not an embedding similarity and never affects eligibility.
     """
     system = (
@@ -301,15 +330,15 @@ def _business_relevance(business: Business, tender: Tender, similarity: float | 
         reasons.append("The delivery location matches your stated area of operation.")
     if similarity is not None:
         reasons.append(
-            f"CAIMEX semantic similarity between your profile and the tender is {similarity:.0%}."
+            f"FambisAi semantic similarity between your profile and the tender is {similarity:.0%}."
         )
     elif llm_score is not None:
         reasons.append(
-            f"CAIMEX chat-based relevance scoring: {llm_score:.0f}% "
+            f"FambisAi chat-based relevance scoring: {llm_score:.0f}% "
             "(embedding endpoint unavailable for this key). This is not an eligibility decision."
         )
     else:
-        reasons.append("CAIMEX similarity was unavailable; this pre-match uses text overlap only.")
+        reasons.append("FambisAi similarity was unavailable; this pre-match uses text overlap only.")
     return round(max(0.0, min(100.0, score)), 1), reasons
 
 
@@ -381,7 +410,7 @@ def assess_tender(business: Business, tender: Tender, *, user_id=None, force: bo
     if not actions:
         actions.append("Open the bid workspace and work through the requirement checklist.")
     if not analysis:
-        actions.append("CAIMEX analysis is unavailable — retry when the service or API key is restored.")
+        actions.append("FambisAi analysis is unavailable — retry when the service or API key is restored.")
 
     evidence = []
     for c in document_checks:

@@ -5,7 +5,9 @@ SMS/WhatsApp are deliberately not claimed — no such integration exists here.
 from __future__ import annotations
 
 import html as html_lib
+import json
 import smtplib
+import urllib.request
 from datetime import timedelta
 from email.message import EmailMessage
 
@@ -79,7 +81,36 @@ def _public_url(endpoint: str, **values) -> str:
 
 def _send_email(to: str, subject: str, body: str, html_body: str | None = None) -> bool:
     cfg = current_app.config
-    if not cfg.get("SMTP_HOST") or not to:
+    if not to:
+        return False
+
+    # Render (and many hosts) block outbound SMTP. An HTTPS email API works there.
+    if cfg.get("EMAIL_PROVIDER", "smtp") == "resend" and cfg.get("RESEND_API_KEY"):
+        payload = {
+            "from": cfg.get("RESEND_FROM") or cfg["SMTP_FROM"],
+            "to": [to],
+            "subject": subject,
+            "text": body,
+        }
+        if html_body:
+            payload["html"] = html_body
+        request = urllib.request.Request(
+            "https://api.resend.com/emails",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {cfg['RESEND_API_KEY']}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=15) as response:
+                return 200 <= response.status < 300
+        except Exception as exc:
+            current_app.logger.warning("Resend delivery failed to %s: %s", to, exc)
+            return False
+
+    if not cfg.get("SMTP_HOST"):
         return False
     msg = EmailMessage()
     msg["Subject"] = subject

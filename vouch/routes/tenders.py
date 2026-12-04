@@ -84,9 +84,14 @@ def opportunities():
                                 -(ranked.get(t.id, 0)),
                                 t.closing_date or utcnow().replace(year=2099)))
     entities = sorted({t.procuring_entity for t in tenders if t.procuring_entity})[:50]
+    grouped = []
+    for category in MATCH_ORDER:
+        items = [t for t in tenders if match_key(t) == category]
+        if items:
+            grouped.append((category, category.replace("_", " ").title(), items))
     return render_template(
         "tenders/opportunities.html",
-        tenders=tenders, assessments=assessments, saved=saved, business=business,
+        tenders=tenders, grouped=grouped, assessments=assessments, saved=saved, business=business,
         status_filter=status, match_filter=match, entity_filter=entity, closing_filter=closing,
         search=search, entities=entities, ranked=ranked,
     )

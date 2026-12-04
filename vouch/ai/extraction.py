@@ -1,4 +1,4 @@
-"""CAIMEX-powered tender requirement extraction."""
+"""FambisAi-powered tender requirement extraction."""
 from __future__ import annotations
 
 import json
@@ -55,7 +55,7 @@ def _source_text(tender: Tender) -> str:
 
 
 def analyse_tender(tender: Tender, *, user_id: int | None = None) -> TenderAnalysis:
-    """Run a real CAIMEX analysis and persist validated extracted requirements."""
+    """Run a real FambisAi analysis and persist validated extracted requirements."""
     client = get_client()
     analysis = TenderAnalysis(tender_id=tender.id, status="pending", provider="caimex",
                               created_at=utcnow())
@@ -119,7 +119,7 @@ def analyse_tender(tender: Tender, *, user_id: int | None = None) -> TenderAnaly
         raise
     except Exception as exc:  # malformed response or validation failure
         analysis.status = "failed"
-        analysis.error = f"Invalid CAIMEX output: {exc}"[:2000]
+        analysis.error = f"Invalid FambisAi output: {exc}"[:2000]
         db.session.commit()
-        raise CaimexError(f"CAIMEX output could not be validated: {exc}") from exc
+        raise CaimexError(f"FambisAi output could not be validated: {exc}") from exc
     return analysis

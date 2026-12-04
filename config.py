@@ -57,6 +57,10 @@ class Config:
     SMTP_USER = os.getenv("SMTP_USER", "")
     SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
     SMTP_FROM = os.getenv("SMTP_FROM", "Vouch <no-reply@vouch.local>")
+    # Render blocks outbound SMTP, so an HTTPS email API can be used instead.
+    EMAIL_PROVIDER = os.getenv("EMAIL_PROVIDER", "smtp").strip().lower()
+    RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+    RESEND_FROM = os.getenv("RESEND_FROM", "") or SMTP_FROM
     # Absolute base URL used in notification emails (links must work outside a request).
     PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
     # Assess newly synced tenders and queue match notifications without a browser session.

@@ -1,4 +1,4 @@
-"""Secure, modular CAIMEX integration layer.
+"""Secure, modular FambisAi integration layer.
 
 All calls are server-side. The API key never leaves the Flask process. Every
 response is logged from real gateway data; failures are logged rather than hidden.
@@ -27,7 +27,7 @@ class CaimexError(Exception):
 
 
 class CaimexClient:
-    """Thin OpenAI-compatible client for the CAIMEX gateway."""
+    """Thin OpenAI-compatible client for the FambisAi gateway."""
 
     def __init__(self, app=None):
         cfg = app.config if app else None
@@ -49,7 +49,7 @@ class CaimexClient:
         return {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
-            "User-Agent": "Vouch/1.0 (CAIMEX integration)",
+            "User-Agent": "Vouch/1.0 (FambisAi integration)",
         }
 
     def _request(
@@ -65,7 +65,7 @@ class CaimexClient:
     ) -> dict:
         url = f"{self.base_url}{endpoint}"
         if not self.configured and not allow_unauthenticated:
-            msg = "CAIMEX is not configured. Set CAIMEX_API_KEY on the server to enable AI features."
+            msg = "FambisAi is not configured. Set CAIMEX_API_KEY on the server to enable AI features."
             log_ai_usage(endpoint=endpoint, operation=operation, model="", status="unconfigured",
                          error=msg, user_id=user_id, business_id=business_id)
             raise CaimexError(msg)
@@ -220,7 +220,7 @@ class CaimexClient:
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
-            raise CaimexError("CAIMEX returned a response without message content") from exc
+            raise CaimexError("FambisAi returned a response without message content") from exc
         routing = data.get("caimex_routing") or {}
         return {
             "content": content or "",
@@ -291,7 +291,7 @@ class CaimexClient:
             rows = sorted(data["data"], key=lambda r: r.get("index", 0))
             return [list(r["embedding"]) for r in rows]
         except (KeyError, TypeError) as exc:
-            raise CaimexError("CAIMEX returned malformed embeddings") from exc
+            raise CaimexError("FambisAi returned malformed embeddings") from exc
 
     def rerank(self, query: str, documents: list[str], top_n: int | None = None,
                *, user_id=None, business_id=None) -> list[dict]:
@@ -306,7 +306,7 @@ class CaimexClient:
         try:
             return data.get("results", [])
         except (KeyError, TypeError) as exc:
-            raise CaimexError("CAIMEX returned malformed rerank results") from exc
+            raise CaimexError("FambisAi returned malformed rerank results") from exc
 
     def decisions(self, state: str | dict, questions: dict, *, model: str | None = None,
                   user_id=None, business_id=None) -> dict:

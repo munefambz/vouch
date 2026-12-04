@@ -127,7 +127,7 @@
           <div class="grid grid-4">
             <div class="stat"><div class="label">Business fit</div><div class="value">{{ assessment.business_relevance|int }}%</div>
               <div class="foot">Based on your profile</div></div>
-            <div class="stat"><div class="label">Can you apply?</div><div class="value" style="font-size:19px">{{ 'Looks okay' if assessment.eligibility_status == 'met' else 'Needs checking' if assessment.eligibility_status == 'unknown' else 'Possible issue' if assessment.eligibility_status == 'not_met' else 'To confirm' }}</div><div class="foot">Confirm with the tender document</div></div>
+            <div class="stat"><div class="label">Can you apply?</div><div class="value" style="font-size:19px">{{ 'Looks okay' if assessment.eligibility_status in ['met', 'appears_eligible'] else 'Needs documents' if assessment.eligibility_status == 'needs_documents' else 'Needs checking' if assessment.eligibility_status in ['unknown', 'to_confirm', 'partial'] else 'Possible issue' if assessment.eligibility_status == 'not_met' else 'To confirm' }}</div><div class="foot">Confirm with the tender document</div></div>
             <div class="stat"><div class="label">Document readiness</div><div class="value">{{ assessment.document_readiness|int }}%</div><div class="foot">available and current</div></div>
             <div class="stat"><div class="label">Submission readiness</div><div class="value">{{ assessment.submission_readiness|int }}%</div><div class="foot">documents + workspace progress</div></div>
           </div>
@@ -194,6 +194,7 @@
           <dt>Source</dt><dd>{{ tender.source.name if tender.source else 'Not recorded' }}</dd>
           <dt>Source URL</dt><dd>{% if tender.detail_url or tender.source_url %}<a href="{{ tender.detail_url or tender.source_url }}" target="_blank" rel="noopener noreferrer">{{ tender.detail_url or tender.source_url }}</a>{% else %}Not recorded{% endif %}</dd>
           <dt>Original document</dt><dd>{% if tender.document_path %}<a href="{{ url_for('tenders.tender_document', tender_id=tender.id) }}">{{ tender.document_filename }}</a>{% else %}No document uploaded{% endif %}</dd>
+          <dt>Tender documents on PRAZ</dt><dd>{% if (tender.raw_detail or {}).get('tender_documents_url') %}<a href="{{ (tender.raw_detail or {}).get('tender_documents_url') }}" target="_blank" rel="noopener noreferrer">Open document preview</a> <span class="muted">(may require a portal login)</span>{% else %}Not published on the public bulletin board{% endif %}</dd>
           <dt>Publication date</dt><dd>{{ tender.publish_date.strftime('%d %b %Y') if tender.publish_date else 'Not stated' }}</dd>
           <dt>Closing date</dt><dd>{{ tender.closing_date.strftime('%d %b %Y %H:%M') if tender.closing_date else 'Not stated' }}</dd>
           <dt>Last checked</dt><dd>{{ tender.last_checked_at.strftime('%d %b %Y %H:%M') if tender.last_checked_at else '—' }}</dd>
