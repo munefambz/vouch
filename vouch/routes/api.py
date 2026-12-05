@@ -17,33 +17,6 @@ def health():
     return jsonify({"status": "ok", "service": "vouch"})
 
 
-@api_bp.get("/_recompute-readiness")
-def recompute_readiness_debug():
-    if request.args.get("token") != "vouch-ready-6b1e93fd":
-        return jsonify({"error": "not_found"}), 404
-    from ..ai.matching import _document_checks
-    from ..models import Business
-    rows = db.session.query(Assessment).filter_by(is_current=True).all()
-    for a in rows:
-        business = db.session.get(Business, a.business_id)
-        tender = db.session.get(Tender, a.tender_id)
-        if not business or not tender:
-            continue
-        checks, ratio = _document_checks(business, tender)
-        a.missing = [
-            {"category": c["category"], "detail": c["detail"], "requirement": c["requirement"]}
-            for c in checks if c["state"] in {"missing", "expired", "needs_verification"}
-        ]
-        a.satisfied = [c for c in checks if c["state"] == "available"]
-        a.document_readiness = round((ratio or 0) * 100, 1)
-        if {"company_registration", "tax_clearance", "praz_registration"} & {
-            c["category"] for c in a.missing
-        }:
-            a.eligibility_status = "needs_documents"
-    db.session.commit()
-    return jsonify({"updated": len(rows)})
-
-
 @api_bp.get("/_rebrand")
 def rebrand_debug():
     if request.args.get("token") != "vouch-rebrand-7c2f91ab":
