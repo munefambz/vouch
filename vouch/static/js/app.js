@@ -106,6 +106,17 @@
 
     let selectedFile = null;
 
+    // Grow the composer with the text, up to the CSS max-height.
+    function autoGrow() {
+      if (!input) return;
+      input.style.height = "auto";
+      const next = Math.min(input.scrollHeight, 160);
+      input.style.height = next + "px";
+      input.style.overflowY = input.scrollHeight > 160 ? "auto" : "hidden";
+    }
+    input?.addEventListener("input", autoGrow);
+    autoGrow();
+
     function renderFileChip() {
       if (!fileChipRow) return;
       fileChipRow.innerHTML = "";
@@ -171,6 +182,7 @@
             transcript += event.results[i][0].transcript;
           }
           input.value = (baseText ? baseText + " " : "") + transcript.trim();
+          autoGrow();
         };
         recognition.onerror = () => {
           isRecording = false;
@@ -204,6 +216,7 @@
 
       const fileToSend = selectedFile;
       input.value = "";
+      autoGrow();
       selectedFile = null;
       if (fileInput) fileInput.value = "";
       renderFileChip();
