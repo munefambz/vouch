@@ -326,16 +326,26 @@ def build_context(conversation: AssistantConversation) -> tuple[str, list[str]]:
 def _auto_title(client, question: str, answer_text: str, *, user_id, business_id) -> str | None:
     """Name a new chat from its first exchange, like a consumer AI assistant."""
     try:
-        result = client.chat([
+        messages = [
             {"role": "system", "content": (
-                "Write a short chat title of 3 to 6 words that describes what the user asked. "
-                "Reply with only the title — no quotes, no full stop, no preamble."
+                "You are a title generator. Output only a short 3 to 6 word title — "
+                "no quotes, no full stop, no preamble."
             )},
-            {"role": "user", "content": f"User: {question[:400]}\n\nAssistant: {answer_text[:400]}"},
-        ], operation="assistant_title", user_id=user_id, business_id=business_id,
-            temperature=0, max_tokens=24)
+            {"role": "user", "content": f"Question: {question[:300]}\nAnswer: {answer_text[:300]}"},
+        ]
+        result = client.chat(messages, operation="assistant_title", user_id=user_id,
+                             business_id=business_id, temperature=0.7, max_tokens=80)
         title = " ".join((result.get("content") or "").split()).strip("\"' ")
-        return title[:70] or None
+        if not title:
+            result = client.chat(
+                [{"role": "user", "content": f"Give a short title for this question: {question[:250]}"}],
+                operation="assistant_title", user_id=user_id, business_id=business_id,
+                temperature=0.7, max_tokens=80,
+            )
+            title = " ".join((result.get("content") or "").split()).strip("\"' ")
+        title = re.sub(r"[*_`#>]", "", title).split("\n")[0].strip(" .,:;-")
+        words = title.split()
+        return " ".join(words[:6])[:70] if words else None
     except Exception:
         return None
 
