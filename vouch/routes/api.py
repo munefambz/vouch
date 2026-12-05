@@ -17,30 +17,6 @@ def health():
     return jsonify({"status": "ok", "service": "vouch"})
 
 
-@api_bp.get("/_mail-status")
-def mail_status_debug():
-    if request.args.get("token") != "vouch-mail-3f7a19c2":
-        return jsonify({"error": "not_found"}), 404
-    from flask import current_app
-    from ..models import Notification, NotificationPreference, User
-    pending = db.session.query(Notification).filter(Notification.email_sent_at.is_(None)).all()
-    result = {
-        "pending": len(pending),
-        "prefs": [{"user_id": p.user_id, "email": p.email_enabled} for p in db.session.query(NotificationPreference).all()],
-        "users": [{"id": u.id, "email": u.email} for u in db.session.query(User).all()],
-        "provider": current_app.config.get("EMAIL_PROVIDER"),
-        "from": current_app.config.get("RESEND_FROM"),
-        "key_set": bool(current_app.config.get("RESEND_API_KEY")),
-    }
-    if request.args.get("send") == "1":
-        from ..services.notifications import send_pending_emails
-        result["send"] = send_pending_emails()
-        result["pending_after"] = db.session.query(Notification).filter(
-            Notification.email_sent_at.is_(None)
-        ).count()
-    return jsonify(result)
-
-
 @api_bp.get("/_rebrand")
 def rebrand_debug():
     if request.args.get("token") != "vouch-rebrand-7c2f91ab":
