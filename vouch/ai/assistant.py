@@ -1,23 +1,214 @@
-"""Context-grounded Vouch AI assistant (AI-powered)."""
+"""Context-grounded, action-capable FambisAi assistant."""
 from __future__ import annotations
 
+import json
+import re
+
 from ..extensions import db
-from ..models import Assessment, AssistantConversation, AssistantMessage, Tender, utcnow
+from ..models import (
+    Assessment,
+    AssistantConversation,
+    AssistantMessage,
+    BidTask,
+    BidWorkspace,
+    BusinessCapability,
+    BusinessPreference,
+    SavedOpportunity,
+    Tender,
+    TenderRequirement,
+    utcnow,
+)
+from ..services.audit import audit
 from .client import get_client
 
-SYSTEM = """You are the Vouch AI assistant, embedded in a procurement-readiness platform for Zimbabwean SMEs.
-You help business owners understand tender requirements, procurement terminology, their eligibility assessment,
-document gaps and the steps needed to prepare a bid.
+ACTION_PATTERN = re.compile(r"<vouch_action>\s*(\{.*?\})\s*</vouch_action>", re.DOTALL)
+
+SYSTEM = """You are FambisAi, the intelligent procurement-readiness assistant embedded in Vouch for Zimbabwean SMEs.
+You can BOTH answer questions AND directly perform actions in the user's Vouch workspace when asked (or when clearly helpful to complete their request).
 
 Grounding rules:
-- Use ONLY the platform context supplied by Vouch and the conversation history. If the answer is not in the
-  context, say clearly that the information is not available in Vouch and suggest where the user can find it.
-- Never fabricate tender requirements, documents, deadline dates or business facts.
-- Never present an AI assessment as an official procurement decision. Tell the user to confirm with the procuring entity.
-- Distinguish facts extracted from the tender from AI interpretation.
-- Be practical, concise and specific. Refer to the user's business by name when helpful.
-- Include a short "Sources" line listing the context items you relied on, or "No Vouch source available" if none.
+- Use the VOUCH PLATFORM CONTEXT supplied below and the conversation history. Never invent tender listings, IDs, documents, or deadlines that are not in context.
+- Never present an AI assessment as an official procurement decision; remind the user to confirm with the procuring entity.
+- Be practical, concise, and specific. Refer to the user's business by name when helpful.
+
+WORKSPACE ACTIONS:
+When the user asks you to do something in Vouch (e.g., create a bid workspace, add/complete tasks, save/dismiss a tender, update workspace notes, update business profile/preferences, run an assessment, or sync PRAZ tenders), emit one or more <vouch_action>{...}</vouch_action> JSON blocks anywhere in your response.
+Supported actions (use exact IDs from context):
+1. {"action": "create_workspace", "tender_id": 12}
+2. {"action": "add_workspace_task", "tender_id": 12, "title": "Obtain ZIMRA tax clearance", "description": "Optional details", "kind": "document"}  (kind: "task" or "document")
+3. {"action": "toggle_workspace_task", "task_id": 34, "status": "done"}  (status: "done" or "todo")
+4. {"action": "update_workspace_notes", "tender_id": 12, "notes": "...", "important_dates": "..."}
+5. {"action": "save_opportunity", "tender_id": 12, "state": "saved"}  (state: "saved" or "dismissed")
+6. {"action": "assess_tender", "tender_id": 12}
+7. {"action": "update_business_profile", "geographies": "...", "sectors": "...", "tender_types": "...", "industries": "...", "description": "...", "location": "...", "capacity_notes": "..."}  (include only fields to update)
+8. {"action": "sync_praz"}
+
+Only emit <vouch_action> blocks when the user asks you to make a change or perform a task. Tell the user clearly what you did.
 """
+
+
+def _execute_actions(
+    raw_text: str,
+    conversation: AssistantConversation,
+    user_id: int | None,
+) -> tuple[str, list[str]]:
+    """Parse <vouch_action> blocks, execute them scoped to this business/user, and strip tags."""
+    matches = ACTION_PATTERN.findall(raw_text)
+    if not matches:
+        return raw_text.strip(), []
+
+    business = conversation.business
+    executed: list[str] = []
+
+    for blob in matches:
+        try:
+            cmd = json.loads(blob)
+        except json.JSONDecodeError:
+            continue
+        action = (cmd.get("action") or "").strip()
+
+        try:
+            if action == "sync_praz":
+                from ..services.tenders import sync_praz
+
+                log = sync_praz()
+                if log.status == "failed":
+                    executed.append(f"PRAZ sync failed: {log.error or 'portal unreachable'}")
+                else:
+                    executed.append(f"Synced PRAZ tenders ({log.imported_count} new, {log.updated_count} updated)")
+
+            elif action == "save_opportunity" and business and user_id:
+                tid = int(cmd.get("tender_id", 0))
+                tender = db.session.get(Tender, tid)
+                if not tender:
+                    continue
+                state = cmd.get("state", "saved")
+                if state not in {"saved", "dismissed"}:
+                    state = "saved"
+                row = db.session.query(SavedOpportunity).filter_by(
+                    business_id=business.id, user_id=user_id, tender_id=tid
+                ).first()
+                if row is None:
+                    row = SavedOpportunity(business_id=business.id, user_id=user_id, tender_id=tid)
+                    db.session.add(row)
+                row.state = state
+                db.session.commit()
+                executed.append(f"Marked tender #{tid} ({tender.title[:40]}) as {state}")
+
+            elif action in {"create_workspace", "add_workspace_task", "update_workspace_notes"} and business and user_id:
+                tid = int(cmd.get("tender_id") or (conversation.tender_id or 0))
+                tender = db.session.get(Tender, tid)
+                if not tender:
+                    continue
+                ws = db.session.query(BidWorkspace).filter_by(
+                    business_id=business.id, tender_id=tid
+                ).first()
+                if ws is None:
+                    ws = BidWorkspace(
+                        business_id=business.id,
+                        tender_id=tid,
+                        owner_user_id=user_id,
+                        status="preparing",
+                    )
+                    db.session.add(ws)
+                    db.session.flush()
+                    for req in db.session.query(TenderRequirement).filter_by(
+                        tender_id=tid, category="mandatory"
+                    ).limit(10).all():
+                        db.session.add(BidTask(
+                            workspace_id=ws.id,
+                            title=f"Confirm: {req.description[:280]}",
+                            description=req.evidence,
+                            kind="task",
+                            requirement_id=req.id,
+                        ))
+                    db.session.commit()
+                    audit("workspace.create", "workspace", ws.id, {"tender_id": tid, "by": "FambisAi"}, business_id=business.id)
+                    executed.append(f"Created bid workspace for tender #{tid} ({tender.title[:40]})")
+
+                if action == "add_workspace_task":
+                    title = (cmd.get("title") or "").strip()[:300]
+                    if title:
+                        kind = cmd.get("kind", "task")
+                        if kind not in {"task", "document"}:
+                            kind = "task"
+                        db.session.add(BidTask(
+                            workspace_id=ws.id,
+                            title=title,
+                            description=(cmd.get("description") or "").strip(),
+                            kind=kind,
+                        ))
+                        db.session.commit()
+                        executed.append(f"Added {kind} task: '{title}'")
+
+                elif action == "update_workspace_notes":
+                    if "notes" in cmd and cmd["notes"] is not None:
+                        ws.notes = str(cmd["notes"])[:8000]
+                    if "important_dates" in cmd and cmd["important_dates"] is not None:
+                        ws.important_dates = str(cmd["important_dates"])[:4000]
+                    ws.updated_at = utcnow()
+                    db.session.commit()
+                    executed.append(f"Updated workspace notes for tender #{tid}")
+
+            elif action == "toggle_workspace_task" and business:
+                task_id = int(cmd.get("task_id", 0))
+                task = db.session.get(BidTask, task_id)
+                if task and task.workspace and task.workspace.business_id == business.id:
+                    status = cmd.get("status")
+                    if status not in {"done", "todo"}:
+                        status = "done" if task.status != "done" else "todo"
+                    task.status = status
+                    task.completed_at = utcnow() if status == "done" else None
+                    db.session.commit()
+                    executed.append(f"Marked task #{task_id} ('{task.title[:35]}') as {status}")
+
+            elif action == "assess_tender" and business:
+                tid = int(cmd.get("tender_id", 0))
+                tender = db.session.get(Tender, tid)
+                if tender:
+                    from .matching import assess_tender
+
+                    a = assess_tender(business, tender, user_id=user_id)
+                    executed.append(
+                        f"Assessed tender #{tid}: {a.category} ({int(a.business_relevance)}% fit, {int(a.document_readiness)}% docs)"
+                    )
+
+            elif action == "update_business_profile" and business:
+                updated_fields = []
+                for field in ("description", "location"):
+                    if field in cmd and cmd[field] is not None:
+                        setattr(business, field, str(cmd[field]).strip()[:4000])
+                        updated_fields.append(field)
+                prefs = business.preferences
+                if prefs is None:
+                    prefs = BusinessPreference(business_id=business.id)
+                    db.session.add(prefs)
+                for pfield in ("geographies", "sectors", "tender_types", "capacity_notes"):
+                    if pfield in cmd and cmd[pfield] is not None:
+                        setattr(prefs, pfield, str(cmd[pfield]).strip()[:4000])
+                        updated_fields.append(pfield)
+                if "industries" in cmd and cmd["industries"] is not None:
+                    db.session.query(BusinessCapability).filter_by(
+                        business_id=business.id, kind="industry"
+                    ).delete()
+                    for item in str(cmd["industries"]).split(","):
+                        val = item.strip()[:255]
+                        if val:
+                            db.session.add(BusinessCapability(business_id=business.id, kind="industry", value=val))
+                    updated_fields.append("industries")
+                if updated_fields:
+                    db.session.commit()
+                    audit("business.updated", "business", business.id, {"fields": updated_fields, "by": "FambisAi"}, business_id=business.id)
+                    executed.append("Updated business profile: " + ", ".join(updated_fields))
+        except Exception as exc:
+            db.session.rollback()
+            executed.append(f"Could not run {action}: {str(exc)[:120]}")
+
+    cleaned = ACTION_PATTERN.sub("", raw_text).strip()
+    if executed:
+        summary = "\n".join(f"• {item}" for item in executed)
+        cleaned = f"{cleaned}\n\nActions completed:\n{summary}".strip()
+    return cleaned, executed
 
 
 def build_context(conversation: AssistantConversation) -> tuple[str, list[str]]:
@@ -40,7 +231,7 @@ def build_context(conversation: AssistantConversation) -> tuple[str, list[str]]:
         if docs:
             lines.append("DOCUMENTS:")
             for d in docs:
-                lines.append(f"- {d.name} | category: {d.category.name if d.category else 'uncategorised'} | status: {d.status_label} | expiry: {d.expiry_date or 'not recorded'}")
+                lines.append(f"- [doc_id={d.id}] {d.name} | category: {d.category.name if d.category else 'uncategorised'} | status: {d.status_label} | expiry: {d.expiry_date or 'not recorded'}")
             sources.append(f"{len(docs)} business documents")
         else:
             lines.append("DOCUMENTS: none uploaded")
@@ -49,9 +240,24 @@ def build_context(conversation: AssistantConversation) -> tuple[str, list[str]]:
         if prefs:
             lines.append(f"PREFERENCES: tender types: {prefs.tender_types}; sectors: {prefs.sectors}; geographies: {prefs.geographies}; capacity: {prefs.capacity_notes}")
 
+        workspaces = (
+            db.session.query(BidWorkspace)
+            .filter_by(business_id=business.id)
+            .order_by(BidWorkspace.updated_at.desc())
+            .limit(8)
+            .all()
+        )
+        if workspaces:
+            lines.append("ACTIVE BID WORKSPACES:")
+            for ws in workspaces:
+                lines.append(f"- [workspace_id={ws.id}, tender_id={ws.tender_id}] {ws.tender.title if ws.tender else 'Tender'} | status={ws.status} | progress={ws.progress}%")
+                for task in ws.tasks[:10]:
+                    lines.append(f"  * [task_id={task.id}] ({task.status}) {task.title}")
+            sources.append(f"{len(workspaces)} bid workspaces")
+
     tender = conversation.tender
     if tender:
-        lines.append(f"TENDER: {tender.title} ({tender.reference or tender.external_id})")
+        lines.append(f"TENDER [tender_id={tender.id}]: {tender.title} ({tender.reference or tender.external_id})")
         lines.append(f"Procuring entity: {tender.procuring_entity}; closing: {tender.closing_date}; status: {tender.status}")
         lines.append(f"Description: {tender.description[:2500]}")
         lines.append(f"Scope: {tender.scope[:2500]}")
@@ -76,7 +282,7 @@ def build_context(conversation: AssistantConversation) -> tuple[str, list[str]]:
             lines.append("Recommended actions: " + "; ".join(assessment.recommended_actions or []))
             sources.append(f"Assessment #{assessment.id}")
     else:
-        # General chat: include top assessments and recent open tenders so FambisAi can recommend fits.
+        # General chat: include top assessments and recent open tenders so FambisAi can recommend fits & act on them.
         assessments = (
             db.session.query(Assessment)
             .filter_by(business_id=business.id, is_current=True)
@@ -98,7 +304,7 @@ def build_context(conversation: AssistantConversation) -> tuple[str, list[str]]:
             for t in tenders:
                 a = amap.get(t.id)
                 closing = t.closing_date.strftime("%Y-%m-%d") if t.closing_date else "TBA"
-                base_line = f"- [{t.reference or t.external_id}] {t.title} | Entity: {t.procuring_entity or 'TBA'} | Closes: {closing} | Status: {t.status}"
+                base_line = f"- [tender_id={t.id}, ref={t.reference or t.external_id}] {t.title} | Entity: {t.procuring_entity or 'TBA'} | Closes: {closing} | Status: {t.status}"
                 if a:
                     base_line += (
                         f" | Assessment: {a.category} (relevance {int(a.business_relevance)}%, "
@@ -139,8 +345,11 @@ def answer(
 
     try:
         result = client.chat(messages, operation="assistant", user_id=user_id,
-                             business_id=conversation.business_id, temperature=0.2, max_tokens=900)
-        content = result["content"].strip() or "AI returned an empty response. Please try again."
+                             business_id=conversation.business_id, temperature=0.2, max_tokens=1000)
+        raw_content = result["content"].strip() or "AI returned an empty response. Please try again."
+        content, executed = _execute_actions(raw_content, conversation, user_id)
+        if executed:
+            sources.append("Workspace actions executed")
     except Exception as exc:
         content = (
             "The AI assistant is unavailable right now. I cannot answer without the AI service. "
