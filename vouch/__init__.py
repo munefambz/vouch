@@ -11,6 +11,7 @@ from flask_login import current_user
 from config import Config, BASE_DIR
 
 from .extensions import db, init_db, login_manager
+from .services.rich_text import render_markdown
 
 
 DEFAULT_CATEGORIES = [
@@ -30,6 +31,7 @@ DEFAULT_CATEGORIES = [
 def create_app(config_class=Config):
     app = Flask(__name__, instance_relative_config=False, template_folder="templates", static_folder="static")
     app.config.from_object(config_class)
+    app.jinja_env.filters["rich"] = render_markdown
 
     upload_folder = Path(app.config["UPLOAD_FOLDER"])
     if not upload_folder.is_absolute():

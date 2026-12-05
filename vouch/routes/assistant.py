@@ -99,4 +99,10 @@ def ask(conv_id: int):
         attachment_name=attachment_name,
         attachment_text=attachment_text,
     )
-    return jsonify({"content": reply.content, "sources": reply.sources or []})
+    from ..services.rich_text import render_markdown
+
+    return jsonify({
+        "content": reply.content,
+        "html": render_markdown(reply.content),
+        "sources": reply.sources or [],
+    })

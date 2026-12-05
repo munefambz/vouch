@@ -4,8 +4,8 @@
 {% block topbar %}AI Assistant{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><div class="eyebrow">Context-grounded</div><h1 style="margin-top:4px">FambisAi</h1>
-  <p>Ask about your business profile, an opportunity, requirements or what to do next.</p></div>
+  <div><div class="eyebrow">Powered by CAIMEX · grounded in your Vouch data</div><h1 style="margin-top:4px">FambisAi</h1>
+  <p>Ask about your business profile, an opportunity, requirements or what to do next — then act on the answer.</p></div>
 </div>
 {% if not caimex_configured %}<div class="alert error compact"><strong>AI is not available yet.</strong> Ask the platform administrator to turn it on.</div>{% endif %}
 
@@ -38,17 +38,19 @@
       <div class="chat-scroll" id="assistant-log">
         <div class="chat-inner">
           {% for m in messages %}
-            <div class="msg {{ 'user' if m.role == 'user' }}">{{ m.content }}
+            <div class="msg {{ 'user' if m.role == 'user' }}">
+              {% if m.role == 'user' %}{{ m.content }}{% else %}{{ (m.content|rich)|safe }}{% endif %}
               {% if m.sources %}<span class="sources">Sources: {{ m.sources|join(' · ') }}</span>{% endif %}</div>
           {% else %}
             <div class="chat-empty">
               <div class="empty-icon">{{ icon('spark', 'icon-lg') }}</div>
               <h2>How can FambisAi help?</h2>
-              <p class="muted">Answers use your saved business profile, documents and tender assessments.</p>
+              <p class="muted">Answers use your saved business profile, documents and tender assessments — and can run workspace actions for you.</p>
               <div class="chat-suggestions">
-                <span>Which documents am I missing?</span>
-                <span>Explain this tender's mandatory requirements</span>
-                <span>What should I do next?</span>
+                <button type="button" class="suggestion" data-question="Which opportunities best fit my business?">Which opportunities best fit my business?</button>
+                <button type="button" class="suggestion" data-question="Which documents am I missing?">Which documents am I missing?</button>
+                <button type="button" class="suggestion" data-question="What should I do next?">What should I do next?</button>
+                <button type="button" class="suggestion" data-question="Sync PRAZ tenders and tell me what is new">Sync PRAZ tenders</button>
               </div>
             </div>
           {% endfor %}
@@ -71,7 +73,7 @@
           </button>
           <button class="send-btn" id="assistant-send" type="submit" aria-label="Send message">{{ icon('arrow') }}</button>
         </form>
-        <p class="composer-note muted">FambisAi can make mistakes. Confirm tender requirements with the procuring entity.</p>
+        <p class="composer-note muted">FambisAi is powered by CAIMEX and grounded in your Vouch data. It can make mistakes — confirm tender requirements with the procuring entity.</p>
       </div>
     {% else %}
       <div class="chat-scroll"><div class="chat-inner"><div class="chat-empty">

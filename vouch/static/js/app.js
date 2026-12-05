@@ -210,9 +210,21 @@
       send.disabled = true;
 
       const pending = document.createElement("div");
-      pending.className = "msg";
-      pending.textContent = "FambisAi is analysing your Vouch context…";
+      pending.className = "msg thinking";
+      pending.innerHTML = '<span class="thinking-spin"></span><span class="thinking-text">Reading your business profile…</span><span class="thinking-dots"><i></i><i></i><i></i></span>';
       target.appendChild(pending);
+      const thinkingSteps = [
+        "Reading your business profile…",
+        "Checking opportunities and assessments…",
+        "Comparing your documents to the requirements…",
+        "Writing a clear, grounded answer…",
+      ];
+      let step = 0;
+      const thinkingTimer = window.setInterval(() => {
+        step = (step + 1) % thinkingSteps.length;
+        const label = pending.querySelector(".thinking-text");
+        if (label) label.textContent = thinkingSteps[step];
+      }, 1400);
       log.scrollTop = log.scrollHeight;
 
       try {
@@ -235,7 +247,9 @@
         }
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Request failed");
-        pending.textContent = data.content;
+        window.clearInterval(thinkingTimer);
+        pending.className = "msg";
+        pending.innerHTML = data.html || data.content;
         if (data.sources && data.sources.length) {
           const sources = document.createElement("span");
           sources.className = "sources";
@@ -243,12 +257,24 @@
           pending.appendChild(sources);
         }
       } catch (err) {
+        window.clearInterval(thinkingTimer);
+        pending.className = "msg";
         pending.textContent = "The assistant could not complete this request: " + err.message;
         pending.style.color = "var(--danger)";
       } finally {
+        window.clearInterval(thinkingTimer);
         send.disabled = false;
         log.scrollTop = log.scrollHeight;
       }
+    });
+
+    // Clickable prompt suggestions make the assistant self-explanatory.
+    $$(".suggestion").forEach((button) => {
+      button.addEventListener("click", () => {
+        input.value = button.dataset.question || button.textContent.trim();
+        input.focus();
+        composer.requestSubmit();
+      });
     });
   }
 

@@ -46,6 +46,21 @@
 <div class="alert error compact"><strong>AI is not available yet.</strong> Ask the platform administrator to turn it on.</div>
 {% endif %}
 
+<!-- Self-explanatory quick actions: the four things people do most -->
+<section class="card" style="margin-bottom:var(--space-4)">
+  <div class="card-head"><div><h3>What you can do here</h3>
+    <div class="card-sub">Everything in one place — no training needed</div></div></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:var(--space-3)">
+    <a class="btn" href="{{ url_for('tenders.opportunities') }}">{{ icon('briefcase', 'icon-sm') }} Find tenders</a>
+    <form method="post" action="{{ url_for('tenders.sync_live_praz') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn" type="submit">{{ icon('download', 'icon-sm') }} Sync PRAZ</button>
+    </form>
+    <a class="btn" href="{{ url_for('documents.upload') }}">{{ icon('upload', 'icon-sm') }} Upload a document</a>
+    <a class="btn btn-primary" href="{{ url_for('assistant.index') }}">{{ icon('spark', 'icon-sm') }} Ask FambisAi</a>
+  </div>
+</section>
+
 <!-- Top Row: 3 KPI Cards -->
 <section class="kpi-grid">
   <!-- Card 1: Green -->
