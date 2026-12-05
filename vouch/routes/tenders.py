@@ -8,6 +8,7 @@ from flask import (
     Blueprint, abort, current_app, flash, redirect, render_template, request, send_file, url_for,
 )
 from flask_login import current_user, login_required
+from sqlalchemy import or_
 from werkzeug.utils import secure_filename
 
 from ..ai.client import CaimexError
@@ -50,7 +51,13 @@ def opportunities():
     entity = request.args.get("entity", "")
     closing = request.args.get("closing", "")
     search = request.args.get("q", "").strip()
+    state = request.args.get("state", "")
+    now = utcnow()
 
+    if state == "open":
+        query = query.filter(or_(Tender.closing_date.is_(None), Tender.closing_date >= now))
+    elif state == "closed":
+        query = query.filter(Tender.closing_date.isnot(None), Tender.closing_date < now)
     if status:
         query = query.filter(Tender.status.ilike(f"%{status}%"))
     if entity:
@@ -93,7 +100,7 @@ def opportunities():
         "tenders/opportunities.html",
         tenders=tenders, grouped=grouped, assessments=assessments, saved=saved, business=business,
         status_filter=status, match_filter=match, entity_filter=entity, closing_filter=closing,
-        search=search, entities=entities, ranked=ranked,
+        state_filter=state, now=now, search=search, entities=entities, ranked=ranked,
     )
 
 

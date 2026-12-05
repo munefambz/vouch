@@ -30,12 +30,18 @@
     <div class="form-row"><label>Match category</label><select name="match">
       {% for v, l in [('', 'All'), ('strong','Strong'), ('potential','Potential'), ('low','Low'), ('not_eligible','Not eligible'), ('unassessed','Not assessed')] %}
         <option value="{{ v }}" {{ 'selected' if match_filter == v }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="form-row"><label>Closing state</label><select name="state">
+      {% for v, l in [('', 'All'), ('open','Open now'), ('closed','Closed / past closing')] %}
+        <option value="{{ v }}" {{ 'selected' if state_filter == v }}>{{ l }}</option>{% endfor %}</select></div>
     <div class="form-row"><label>Status</label><select name="status"><option value="">Any status</option>
       {% for v in ['Open','Published','Imported','Closed','Awarded'] %}<option value="{{ v }}" {{ 'selected' if status_filter == v }}>{{ v }}</option>{% endfor %}</select></div>
     <div class="form-row"><label>&nbsp;</label><button class="btn" type="submit">{{ icon('filter') }} Apply filters</button></div>
   </form>
   <div class="row" style="margin-top:var(--space-3)">
-    <a class="badge {{ 'brand' if not request.args.get('saved') }}" href="{{ url_for('tenders.opportunities', saved=1) }}">Saved only</a>
+    <a class="badge {{ 'brand' if state_filter == 'open' }}" href="{{ url_for('tenders.opportunities', state='open') }}">Open now</a>
+    <a class="badge {{ 'brand' if state_filter == 'closed' }}" href="{{ url_for('tenders.opportunities', state='closed') }}">Closed</a>
+    <a class="badge {{ 'brand' if not state_filter and not request.args.get('saved') }}" href="{{ url_for('tenders.opportunities') }}">All</a>
+    <a class="badge {{ 'brand' if request.args.get('saved') }}" href="{{ url_for('tenders.opportunities', saved=1) }}">Saved only</a>
     <a class="badge" href="{{ url_for('tenders.opportunities', dismissed=1) }}">Dismissed</a>
     <a class="badge" href="{{ url_for('tenders.opportunities') }}">Clear views</a>
     <span class="muted" style="font-size:12px">{{ tenders|length }} opportunity(ies) shown</span>
@@ -66,7 +72,8 @@
       <div style="text-align:right">
         <div class="muted" style="font-size:12px">Closing</div>
         <strong>{{ t.closing_date.strftime('%d %b %Y') if t.closing_date else 'Not stated' }}</strong>
-        <div class="muted" style="font-size:12px">{{ t.status }}</div>
+        {% set expired = t.closing_date and t.closing_date < now %}
+        <div style="font-size:12px">{% if expired %}<span class="badge danger">Closed</span>{% else %}<span class="muted">{{ t.status }}</span>{% endif %}</div>
       </div>
     </div>
 
