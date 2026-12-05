@@ -7,6 +7,7 @@ from __future__ import annotations
 import html as html_lib
 import json
 import smtplib
+import urllib.error
 import urllib.request
 from datetime import timedelta
 from email.message import EmailMessage
@@ -100,12 +101,18 @@ def _send_email(to: str, subject: str, body: str, html_body: str | None = None) 
             headers={
                 "Authorization": f"Bearer {cfg['RESEND_API_KEY']}",
                 "Content-Type": "application/json",
+                # Resend sits behind Cloudflare, which rejects urllib's default UA.
+                "User-Agent": "Vouch/1.0 (FambisAi integration)",
             },
             method="POST",
         )
         try:
             with urllib.request.urlopen(request, timeout=15) as response:
                 return 200 <= response.status < 300
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="ignore")[:300]
+            current_app.logger.warning("Resend delivery failed to %s: %s %s", to, exc, detail)
+            return False
         except Exception as exc:
             current_app.logger.warning("Resend delivery failed to %s: %s", to, exc)
             return False
