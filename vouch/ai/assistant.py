@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import re
 
+from flask import current_app
+
 from ..extensions import db
 from ..models import (
     Assessment,
@@ -350,7 +352,17 @@ def answer(
     try:
         result = client.chat(messages, operation="assistant", user_id=user_id,
                              business_id=conversation.business_id, temperature=0.2, max_tokens=1000)
-        raw_content = result["content"].strip() or "AI returned an empty response. Please try again."
+        raw_content = (result.get("content") or "").strip()
+        if not raw_content:
+            current_app.logger.warning("Assistant returned empty content; retrying with condensed context")
+            retry_messages = [
+                {"role": "system", "content": SYSTEM},
+                {"role": "user", "content": f"VOUCH CONTEXT (condensed):\n{context[:9000]}\n\nQUESTION: {question}"},
+            ]
+            result = client.chat(retry_messages, operation="assistant", user_id=user_id,
+                                 business_id=conversation.business_id, temperature=0.2, max_tokens=1000)
+            raw_content = (result.get("content") or "").strip()
+        raw_content = raw_content or "AI returned an empty response. Please try again."
         content, executed = _execute_actions(raw_content, conversation, user_id)
         if executed:
             sources.append("Workspace actions executed")
