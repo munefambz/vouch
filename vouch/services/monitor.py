@@ -39,17 +39,19 @@ def _loop(app, interval_seconds: int) -> None:
             except Exception as exc:
                 app.logger.error("Background PRAZ sync failed: %s", exc)
                 db.session.rollback()
-            try:
-                notify_new_matches()
-            except Exception as exc:
-                app.logger.error("Background match notification failed: %s", exc)
-                db.session.rollback()
+            # Flush queued emails before the slow AI assessment step, otherwise a
+            # lengthy assessment run can starve delivery for several cycles.
             try:
                 send_pending_emails()
                 if tick % 96 == 0:  # roughly once per day at a 15-minute interval
                     send_expiry_reminders()
             except Exception as exc:
                 app.logger.error("Background notification delivery failed: %s", exc)
+                db.session.rollback()
+            try:
+                notify_new_matches()
+            except Exception as exc:
+                app.logger.error("Background match notification failed: %s", exc)
                 db.session.rollback()
 
 
