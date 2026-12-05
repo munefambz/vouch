@@ -122,8 +122,19 @@ def _document_checks(business: Business, tender: Tender) -> tuple[list[dict], fl
         key = _document_category_for(r.description)
         if key and key not in required:
             required[key] = r.description
-    if not required:
-        return [], None
+
+    # Most tenders never get a full AI extraction, so derive requirements from the
+    # tender text and the standard documents every Zimbabwean public bid needs.
+    raw = tender.raw_detail if isinstance(tender.raw_detail, dict) else {}
+    text = " ".join(str(v or "") for v in (
+        tender.title, tender.description, tender.scope,
+        tender.supplier_category_name, tender.reference, raw.get("detail_text", ""),
+    )).lower()
+    for key, hints in CATEGORY_HINTS:
+        if key not in required and any(h in text for h in hints):
+            required[key] = f"Mentioned in this tender: {key.replace('_', ' ')}"
+    for key in ("company_registration", "tax_clearance", "praz_registration"):
+        required.setdefault(key, f"Standard public procurement document: {key.replace('_', ' ')}")
     docs = db.session.query(BusinessDocument).filter_by(business_id=business.id).all()
     checks = []
     for key, requirement in required.items():
