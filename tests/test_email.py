@@ -14,6 +14,27 @@ def test_public_url_uses_configured_base(app):
         app.config["PUBLIC_BASE_URL"] = original
 
 
+def test_digest_runs_once_per_day(app):
+    from datetime import datetime, timezone
+
+    from vouch.services.monitor import _digest_due
+
+    with app.app_context():
+        original = {k: app.config.get(k) for k in (
+            "MATCH_DIGEST_ENABLED", "MATCH_DIGEST_HOUR", "MATCH_DIGEST_TZ")}
+        try:
+            app.config.update(MATCH_DIGEST_ENABLED=True, MATCH_DIGEST_TZ="UTC",
+                              MATCH_DIGEST_HOUR=datetime.now(timezone.utc).hour)
+            today = datetime.now(timezone.utc).date()
+            assert _digest_due(app, None) is True
+            assert _digest_due(app, today) is False
+            app.config["MATCH_DIGEST_ENABLED"] = False
+            assert _digest_due(app, today) is True
+        finally:
+            for key, value in original.items():
+                app.config[key] = value
+
+
 def test_match_email_is_styled_and_escaped(app):
     from types import SimpleNamespace
 

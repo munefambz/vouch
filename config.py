@@ -68,6 +68,11 @@ class Config:
     AUTO_MATCH_LIMIT = int(os.getenv("AUTO_MATCH_LIMIT", "5"))
     # Opt active users into match emails (otherwise notification preferences default to off).
     AUTO_EMAIL_NOTIFICATIONS = _bool("AUTO_EMAIL_NOTIFICATIONS", False)
+    # Match assessments and alert emails run once a day by default instead of on
+    # every sync tick (which wastes AI credits and floods inboxes).
+    MATCH_DIGEST_ENABLED = _bool("MATCH_DIGEST_ENABLED", True)
+    MATCH_DIGEST_HOUR = int(os.getenv("MATCH_DIGEST_HOUR", "8"))
+    MATCH_DIGEST_TZ = os.getenv("MATCH_DIGEST_TZ", "Africa/Harare")
 
     UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", str(BASE_DIR / "instance" / "uploads"))
 

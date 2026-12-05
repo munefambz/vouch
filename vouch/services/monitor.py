@@ -5,6 +5,7 @@ Runs in the Flask process independently of any browser session.
 from __future__ import annotations
 
 import threading
+from datetime import datetime, timedelta, timezone
 
 from ..extensions import db
 from .notifications import notify_new_matches, send_expiry_reminders, send_pending_emails
@@ -14,8 +15,25 @@ _stop = threading.Event()
 _thread: threading.Thread | None = None
 
 
+def _digest_time(app):
+    """Current time in the configured digest timezone (falls back to CAT)."""
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo(app.config.get("MATCH_DIGEST_TZ", "Africa/Harare")))
+    except Exception:
+        return datetime.now(timezone(timedelta(hours=2)))
+
+
+def _digest_due(app, last_day) -> bool:
+    if not app.config.get("MATCH_DIGEST_ENABLED", True):
+        return True
+    now = _digest_time(app)
+    return now.hour == int(app.config.get("MATCH_DIGEST_HOUR", 8)) and last_day != now.date()
+
+
 def _loop(app, interval_seconds: int) -> None:
     tick = 0
+    last_digest_day = None
     # On a fresh database (e.g. first deploy), sync PRAZ immediately instead of waiting 15 minutes.
     with app.app_context():
         try:
@@ -39,20 +57,21 @@ def _loop(app, interval_seconds: int) -> None:
             except Exception as exc:
                 app.logger.error("Background PRAZ sync failed: %s", exc)
                 db.session.rollback()
-            # Flush queued emails before the slow AI assessment step, otherwise a
-            # lengthy assessment run can starve delivery for several cycles.
-            try:
-                send_pending_emails()
-                if tick % 96 == 0:  # roughly once per day at a 15-minute interval
+            # PRAZ syncs often, but matching and emails are a daily digest so we do
+            # not spend AI credits or fill inboxes on every sync tick.
+            if _digest_due(app, last_digest_day):
+                last_digest_day = _digest_time(app).date()
+                try:
+                    notify_new_matches()
+                except Exception as exc:
+                    app.logger.error("Background match notification failed: %s", exc)
+                    db.session.rollback()
+                try:
+                    send_pending_emails()
                     send_expiry_reminders()
-            except Exception as exc:
-                app.logger.error("Background notification delivery failed: %s", exc)
-                db.session.rollback()
-            try:
-                notify_new_matches()
-            except Exception as exc:
-                app.logger.error("Background match notification failed: %s", exc)
-                db.session.rollback()
+                except Exception as exc:
+                    app.logger.error("Background notification delivery failed: %s", exc)
+                    db.session.rollback()
 
 
 def start_monitor(app) -> None:
