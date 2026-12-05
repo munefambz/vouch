@@ -21,7 +21,28 @@ Note in 'notes' that this is AI-extracted metadata and is not official verificat
 def extract_document_metadata(doc: BusinessDocument, *, user_id: int | None = None) -> dict:
     text = extract_text(doc.stored_path)
     if not text:
-        raise CaimexError("No readable text could be extracted from this file")
+        # Scanned/image-only PDFs have no text layer. Do not pretend to have read
+        # them and do not surface this as an error — return an honest partial
+        # record the user can complete manually.
+        from ..extensions import db
+
+        metadata = {
+            "document_type": doc.category.name if doc.category else "",
+            "issuer": "",
+            "reference_number": "",
+            "issue_date": "",
+            "expiry_date": doc.expiry_date.strftime("%Y-%m-%d") if doc.expiry_date else "",
+            "business_name": "",
+            "notes": "No readable text in this file (it may be a scan). AI could not read it — "
+                     "record the details manually. File: " + (doc.original_filename or doc.name),
+            "_model": "no-text-layer",
+            "_partial": True,
+            "_extracted_at": utcnow().isoformat(),
+        }
+        doc.ai_metadata = metadata
+        doc.ai_extracted_at = utcnow()
+        db.session.commit()
+        return metadata
     client = get_client()
     result = client.chat_json_result(
         SYSTEM, f"Document name: {doc.name}\n\nDocument text:\n{text[:14000]}",

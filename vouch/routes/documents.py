@@ -137,8 +137,12 @@ def extract(doc_id: int):
         abort(404)
     try:
         metadata = extract_document_metadata(doc, user_id=current_user.id)
-        flash(f"AI metadata extracted using {metadata.get('_model', 'AI')}. "
-              "This does not verify the document.", "success")
+        if metadata.get("_partial"):
+            flash("No readable text in this file (it may be a scan). AI could not read it — "
+                  "add the details manually from the document.", "info")
+        else:
+            flash(f"AI metadata extracted using {metadata.get('_model', 'AI')}. "
+                  "This does not verify the document.", "success")
     except CaimexError as exc:
         flash(f"AI metadata extraction failed: {exc}", "error")
     return redirect(url_for("documents.list_documents"))
