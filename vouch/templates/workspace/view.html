@@ -32,7 +32,8 @@
         <div style="border:1px solid var(--border);border-radius:9px;padding:12px;{{ 'opacity:.62' if task.status == 'done' else '' }}">
           <div class="spread">
             <div><strong style="{{ 'text-decoration:line-through' if task.status == 'done' else '' }}">{{ task.title }}</strong>
-              <div class="muted" style="font-size:12px">{{ task.kind|title }}{% if task.document %} · mapped to {{ task.document.name }}{% endif %}</div>
+              {% set mapped_doc = docs|selectattr('id', 'equalto', task.document_id)|first if task.document_id else none %}
+              <div class="muted" style="font-size:12px">{{ task.kind|title }}{% if task.document_id %} · mapped to {{ mapped_doc.name if mapped_doc else 'document #' ~ task.document_id }}{% endif %}</div>
               {% if task.description %}<div style="font-size:13px;margin-top:4px">{{ task.description[:300] }}</div>{% endif %}</div>
             <form method="post" action="{{ url_for('workspace.toggle_task', workspace_id=workspace.id, task_id=task.id) }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

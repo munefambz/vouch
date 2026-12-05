@@ -27,6 +27,8 @@ SYSTEM = """You are FambisAi, the intelligent procurement-readiness assistant em
 You can BOTH answer questions AND directly perform actions in the user's Vouch workspace when asked (or when clearly helpful to complete their request).
 
 Grounding rules:
+- The VOUCH PLATFORM CONTEXT below is the live source of truth. If it contains an "AVAILABLE OPPORTUNITIES IN VOUCH" section, you MUST use those records and answer questions about opportunities from them — never claim there are no listings, never say you have no web access, and never invent tenders. Quote real tender IDs, titles and closing dates from that section.
+- If an opportunity question has no matching section in context, say so plainly and suggest browsing the Opportunities page; do not pretend to fetch live portals.
 - Use the VOUCH PLATFORM CONTEXT supplied below and the conversation history. Never invent tender listings, IDs, documents, or deadlines that are not in context.
 - Never present an AI assessment as an official procurement decision; remind the user to confirm with the procuring entity.
 - Be practical, concise, and specific. Refer to the user's business by name when helpful.
@@ -75,7 +77,9 @@ def _execute_actions(
                 if log.status == "failed":
                     executed.append(f"PRAZ sync failed: {log.error or 'portal unreachable'}")
                 else:
-                    executed.append(f"Synced PRAZ tenders ({log.imported_count} new, {log.updated_count} updated)")
+                    executed.append(
+                        f"Synced PRAZ tenders ({log.tenders_new} new, {log.tenders_updated} updated)"
+                    )
 
             elif action == "save_opportunity" and business and user_id:
                 tid = int(cmd.get("tender_id", 0))
