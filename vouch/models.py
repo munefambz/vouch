@@ -517,6 +517,7 @@ class BidTask(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     workspace: Mapped[BidWorkspace] = relationship(back_populates="tasks")
+    document: Mapped[BusinessDocument | None] = relationship("BusinessDocument")
 
 
 class AuditLog(Base):

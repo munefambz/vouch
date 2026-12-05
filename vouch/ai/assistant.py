@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ..extensions import db
-from ..models import AssistantConversation, AssistantMessage, utcnow
+from ..models import Assessment, AssistantConversation, AssistantMessage, Tender, utcnow
 from .client import get_client
 
 SYSTEM = """You are the Vouch AI assistant, embedded in a procurement-readiness platform for Zimbabwean SMEs.
@@ -75,6 +75,39 @@ def build_context(conversation: AssistantConversation) -> tuple[str, list[str]]:
             lines.append("Missing: " + "; ".join(str(m.get("detail", "")) for m in (assessment.missing or [])))
             lines.append("Recommended actions: " + "; ".join(assessment.recommended_actions or []))
             sources.append(f"Assessment #{assessment.id}")
+    else:
+        # General chat: include top assessments and recent open tenders so FambisAi can recommend fits.
+        assessments = (
+            db.session.query(Assessment)
+            .filter_by(business_id=business.id, is_current=True)
+            .order_by(Assessment.business_relevance.desc())
+            .limit(12)
+            .all()
+            if business
+            else []
+        )
+        amap = {a.tender_id: a for a in assessments}
+        tenders = (
+            db.session.query(Tender)
+            .order_by(Tender.closing_date.asc().nullslast(), Tender.created_at.desc())
+            .limit(20)
+            .all()
+        )
+        if tenders:
+            lines.append("AVAILABLE OPPORTUNITIES IN VOUCH:")
+            for t in tenders:
+                a = amap.get(t.id)
+                closing = t.closing_date.strftime("%Y-%m-%d") if t.closing_date else "TBA"
+                base_line = f"- [{t.reference or t.external_id}] {t.title} | Entity: {t.procuring_entity or 'TBA'} | Closes: {closing} | Status: {t.status}"
+                if a:
+                    base_line += (
+                        f" | Assessment: {a.category} (relevance {int(a.business_relevance)}%, "
+                        f"docs {int(a.document_readiness)}%)"
+                    )
+                if t.description:
+                    base_line += f" | Summary: {t.description[:220]}"
+                lines.append(base_line)
+            sources.append(f"{len(tenders)} Vouch opportunities")
     return "\n".join(lines)[:22000], sources
 
 
