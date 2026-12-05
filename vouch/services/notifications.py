@@ -226,7 +226,7 @@ def send_pending_emails(limit: int = 20) -> tuple[int, int]:
         user = db.session.get(User, note.user_id)
         prefs = _prefs(note.user_id)
         if not user or not prefs.email_enabled:
-            note.email_sent_at = utcnow()
+            # Leave it queued: enabling email later should still deliver it.
             continue
         tender = db.session.get(Tender, note.tender_id) if note.tender_id else None
         payload = note.payload or {}
