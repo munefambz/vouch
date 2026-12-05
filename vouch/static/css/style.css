@@ -308,7 +308,10 @@ small, .muted { color: var(--text-2); }
   box-shadow: var(--shadow-soft);
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
 }
+.secondary-grid > * { min-width: 0; }
 
 /* KPI Cards */
 .kpi-top {
@@ -724,20 +727,25 @@ small, .muted { color: var(--text-2); }
 }
 
 /* Secondary lists */
-.mini-list { display: grid; gap: 10px; }
+.mini-list { display: grid; gap: 10px; min-width: 0; }
 .mini-list-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 12px 14px;
   border-radius: 16px;
   background: var(--shell);
   transition: background .15s ease;
 }
 .mini-list-row:hover { background: #ECEEF2; color: var(--text); }
+.mini-list-row > div { flex: 1; min-width: 0; }
 .mini-list-title { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mini-list-sub { font-size: 12px; color: var(--text-2); }
+.mini-list-sub { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-list-row .badge { flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .attention-dot {
   width: 34px;
   height: 34px;

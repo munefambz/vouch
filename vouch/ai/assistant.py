@@ -323,6 +323,23 @@ def build_context(conversation: AssistantConversation) -> tuple[str, list[str]]:
     return "\n".join(lines)[:22000], sources
 
 
+def _auto_title(client, question: str, answer_text: str, *, user_id, business_id) -> str | None:
+    """Name a new chat from its first exchange, like a consumer AI assistant."""
+    try:
+        result = client.chat([
+            {"role": "system", "content": (
+                "Write a short chat title of 3 to 6 words that describes what the user asked. "
+                "Reply with only the title — no quotes, no full stop, no preamble."
+            )},
+            {"role": "user", "content": f"User: {question[:400]}\n\nAssistant: {answer_text[:400]}"},
+        ], operation="assistant_title", user_id=user_id, business_id=business_id,
+            temperature=0, max_tokens=24)
+        title = " ".join((result.get("content") or "").split()).strip("\"' ")
+        return title[:70] or None
+    except Exception:
+        return None
+
+
 def answer(
     conversation: AssistantConversation,
     question: str,
@@ -380,6 +397,13 @@ def answer(
         created_at=utcnow(),
     )
     db.session.add(reply)
+    if (conversation.title or "").strip().lower() in {"new conversation", ""} and not content.startswith(
+        ("AI returned an empty", "The AI assistant is unavailable")
+    ):
+        generated = _auto_title(client, question, content, user_id=user_id,
+                                business_id=conversation.business_id)
+        if generated:
+            conversation.title = generated
     conversation.updated_at = utcnow()
     db.session.commit()
     return reply
