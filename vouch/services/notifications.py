@@ -239,8 +239,7 @@ def send_pending_emails(limit: int = 20) -> tuple[int, int]:
             "You are receiving this because of your Vouch notification preferences."
         )
         html_body = _match_email_html(note, link, settings_link) if tender else ""
-        recipient = current_app.config.get("NOTIFICATION_EMAIL_OVERRIDE") or user.email
-        if _send_email(recipient, note.title, body, html_body):
+        if _send_email(user.email, note.title, body, html_body):
             note.email_sent_at = utcnow()
             sent += 1
         else:
