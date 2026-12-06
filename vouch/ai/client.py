@@ -360,8 +360,15 @@ _client: CaimexClient | None = None
 
 def get_client() -> CaimexClient:
     global _client
-    if _client is None:
-        from flask import current_app
+    from flask import current_app
 
+    cfg = current_app.config
+    api_key = (cfg.get("CAIMEX_API_KEY", "") or "").strip()
+    if _client is None:
+        _client = CaimexClient(current_app)
+    elif not _client.api_key and api_key:
+        # A keyless client was cached before the key was available — rebuild it
+        # so requests carry the Authorization header. (Leaves injected test
+        # doubles and explicit clients untouched.)
         _client = CaimexClient(current_app)
     return _client
