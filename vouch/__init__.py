@@ -64,6 +64,7 @@ def create_app(config_class=Config):
         if request.method in {"POST", "PUT", "PATCH", "DELETE"} and not app.config.get("TESTING"):
             supplied = (
                 request.headers.get("X-CSRF-Token")
+                or request.headers.get("X-XSRF-Token")
                 or request.form.get("csrf_token")
                 or (request.get_json(silent=True) or {}).get("csrf_token", "")
             )

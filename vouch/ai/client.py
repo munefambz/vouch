@@ -46,11 +46,14 @@ class CaimexClient:
         return bool(self.api_key)
 
     def _headers(self) -> dict[str, str]:
-        return {
-            "Authorization": f"Bearer {self.api_key}",
+        headers = {
             "Content-Type": "application/json",
+            "Accept": "application/json",
             "User-Agent": "Vouch/1.0 (FambisAi integration)",
         }
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        return headers
 
     def _request(
         self,
