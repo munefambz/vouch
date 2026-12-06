@@ -6,6 +6,8 @@ import re
 
 from flask import current_app
 
+from sqlalchemy import or_
+
 from ..extensions import db
 from ..models import (
     Assessment,
@@ -219,7 +221,8 @@ def _execute_actions(
 
 def build_context(conversation: AssistantConversation) -> tuple[str, list[str]]:
     sources = []
-    lines = []
+    now = utcnow()
+    lines = [f"CURRENT DATE (UTC): {now.strftime('%Y-%m-%d %H:%M')}"]
     business = conversation.business
     if business:
         lines.append(f"BUSINESS PROFILE: {business.display_name}")
@@ -301,12 +304,20 @@ def build_context(conversation: AssistantConversation) -> tuple[str, list[str]]:
         amap = {a.tender_id: a for a in assessments}
         tenders = (
             db.session.query(Tender)
+            .filter(or_(Tender.closing_date >= now, Tender.closing_date.is_(None)))
             .order_by(Tender.closing_date.asc().nullslast(), Tender.created_at.desc())
-            .limit(20)
+            .limit(30)
             .all()
         )
+        if not tenders:
+            tenders = (
+                db.session.query(Tender)
+                .order_by(Tender.closing_date.desc().nullslast(), Tender.created_at.desc())
+                .limit(20)
+                .all()
+            )
         if tenders:
-            lines.append("AVAILABLE OPPORTUNITIES IN VOUCH:")
+            lines.append("OPEN OPPORTUNITIES IN VOUCH (closing today or later):")
             for t in tenders:
                 a = amap.get(t.id)
                 closing = t.closing_date.strftime("%Y-%m-%d") if t.closing_date else "TBA"

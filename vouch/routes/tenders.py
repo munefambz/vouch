@@ -67,7 +67,12 @@ def opportunities():
     if closing in {"7", "14", "30"}:
         cutoff = utcnow() + timedelta(days=int(closing))
         query = query.filter(Tender.closing_date.isnot(None), Tender.closing_date <= cutoff)
-    tenders = query.order_by(Tender.closing_date.asc()).limit(120).all()
+    from sqlalchemy import case
+    now = utcnow()
+    tenders = query.order_by(
+        case((Tender.closing_date < now, 1), else_=0),
+        Tender.closing_date.asc().nullslast(),
+    ).limit(120).all()
 
     ranked = {}
     if request.args.get("rank") == "1":
