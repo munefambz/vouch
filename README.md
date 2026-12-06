@@ -104,6 +104,20 @@ Run one synchronisation manually:
 flask --app app monitor-once
 ```
 
+## Keeping the free service awake
+
+Render sleeps free web services after a period of inactivity. `keep_alive.py` sends a
+lightweight request to `/api/health` every 10 minutes (or the interval set in
+`VOUCH_KEEP_ALIVE_MINUTES`) so the app stays warm:
+
+```bash
+python keep_alive.py          # runs in the foreground until stopped
+python keep_alive.py --once   # single check, useful from cron or a scheduled job
+```
+
+It tries `https://vouch.2030.co.zw/api/health` first and falls back to the
+`onrender.com` health URL if the custom domain does not respond.
+
 ## Architecture
 
 ```
