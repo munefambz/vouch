@@ -73,7 +73,9 @@
         <div class="muted" style="font-size:12px">Closing</div>
         <strong>{{ t.closing_date.strftime('%d %b %Y') if t.closing_date else 'Not stated' }}</strong>
         {% set expired = t.closing_date and t.closing_date < now %}
-        <div style="font-size:12px">{% if expired %}<span class="badge danger">Closed</span>{% else %}<span class="muted">{{ t.status }}</span>{% endif %}</div>
+        {% set status_label = 'Closed' if expired else t.status %}
+        {% set status_class = 'danger' if expired or t.status in ['Closed', 'Awarded'] else 'success' if t.status == 'Open' else 'warning' %}
+        <div style="font-size:12px"><span class="badge {{ status_class }}">{{ status_label }}</span></div>
       </div>
     </div>
 

@@ -93,6 +93,23 @@
     window.setTimeout(() => { el.style.transition = "opacity .3s"; el.style.opacity = "0"; }, 6000);
   });
 
+  // Make whole KPI cards clickable without hijacking their inner links/buttons.
+  $$('.kpi-card[data-href]').forEach((card) => {
+    const go = () => { window.location.href = card.dataset.href; };
+    card.setAttribute('role', 'link');
+    card.tabIndex = 0;
+    card.addEventListener('click', (event) => {
+      if (event.target.closest('a, button')) return;
+      go();
+    });
+    card.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        go();
+      }
+    });
+  });
+
   // Assistant (FambisAi: text, file attachment, and Web Speech API voice input)
   const composer = $("#assistant-form");
   if (composer) {

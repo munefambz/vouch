@@ -21,7 +21,7 @@
     <div class="stack" style="gap:4px">
       {% for c in conversations %}
         <a class="history-item {{ 'active' if active and c.id == active.id }}" href="{{ url_for('assistant.index', c=c.id) }}">
-          {{ icon('chat') }}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.title }}</span></a>
+          {{ icon('chat') }}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.title }}</span></a>
       {% else %}<p class="muted" style="font-size:12px;padding:4px">No conversations yet.</p>{% endfor %}
     </div>
   </aside>

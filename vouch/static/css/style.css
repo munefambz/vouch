@@ -949,9 +949,11 @@ pre { background: var(--shell); padding: 14px; border-radius: var(--radius-md); 
 .chat-compose textarea { min-height: 68px; }
 
 .assistant-shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: var(--space-4); min-height: calc(100vh - 250px); }
-.history-rail { align-self: start; border-radius: var(--radius); padding: 18px; }
+.history-rail { align-self: start; min-width: 0; overflow: hidden; border-radius: var(--radius); padding: 18px; }
 .history-rail .new-form { display: grid; gap: 8px; margin-bottom: 14px; }
-.history-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; font-size: 13px; font-weight: 600; }
+.history-item { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; padding: 10px 12px; border-radius: 14px; font-size: 13px; font-weight: 600; }
+.history-item .icon { flex: none; }
+.kpi-card[data-href] { cursor: pointer; }
 .history-item.active { background: var(--lilac); color: var(--brand); }
 .history-item .icon { width: 17px; height: 17px; padding: 6px; box-sizing: content-box; border-radius: 50%; }
 .history-item.active .icon { background: var(--text); color: #fff; }

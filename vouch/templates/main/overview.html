@@ -64,7 +64,7 @@
 <!-- Top Row: 3 KPI Cards -->
 <section class="kpi-grid">
   <!-- Card 1: Green -->
-  <article class="dash-card kpi-card">
+  <article class="dash-card kpi-card" data-href="{{ url_for('tenders.opportunities') }}">
     <div class="kpi-top">
       <div class="kpi-brand">
         <span class="kpi-icon-ring green">
@@ -89,7 +89,7 @@
   </article>
 
   <!-- Card 2: Blue -->
-  <article class="dash-card kpi-card">
+  <article class="dash-card kpi-card" data-href="{{ url_for('tenders.opportunities', rank='1') }}">
     <div class="kpi-top">
       <div class="kpi-brand">
         <span class="kpi-icon-ring blue">
@@ -112,7 +112,7 @@
   </article>
 
   <!-- Card 3: Pink -->
-  <article class="dash-card kpi-card">
+  <article class="dash-card kpi-card" data-href="{{ url_for('documents.list_documents') }}">
     <div class="kpi-top">
       <div class="kpi-brand">
         <span class="kpi-icon-ring pink">
