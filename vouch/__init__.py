@@ -88,13 +88,18 @@ def create_app(config_class=Config):
 
     @app.context_processor
     def inject_globals():
+        from .i18n import SUPPORTED_LANGS, get_lang, t
         from .routes.helpers import current_business
 
+        lang = get_lang()
         return {
             "csrf_token": session.get("csrf_token", ""),
             "current_user": current_user,
             "caimex_configured": bool(app.config.get("CAIMEX_API_KEY")),
             "current_business": current_business(),
+            "lang": lang,
+            "supported_langs": SUPPORTED_LANGS,
+            "t": lambda key: t(key, lang),
         }
 
     # ---- seed reference data ----

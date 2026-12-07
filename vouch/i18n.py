@@ -1,0 +1,122 @@
+"""Lightweight multilingual support for Vouch: English (en), ChiShona (sn), IsiNdebele (nd)."""
+from __future__ import annotations
+
+from flask import session
+
+SUPPORTED_LANGS = {
+    "en": "English",
+    "sn": "ChiShona",
+    "nd": "IsiNdebele",
+}
+
+TRANSLATIONS: dict[str, dict[str, str]] = {
+    "en": {
+        "nav_dashboard": "Dashboard",
+        "nav_opportunities": "Opportunities",
+        "nav_documents": "Documents",
+        "nav_compliance": "Compliance",
+        "nav_workspace": "Workspace",
+        "nav_assistant": "FambisAi",
+        "nav_business": "Business",
+        "nav_admin": "Admin",
+        "overview_title": "Procurement Overview",
+        "new_bid": "New bid",
+        "active_opportunities": "Active\nOpportunities",
+        "total_assessments": "Total\nAssessments",
+        "verified_documents": "Verified\nDocuments",
+        "readiness_progress": "Readiness Progress",
+        "opportunity_status": "Opportunity Status",
+        "activity_trend": "Activity Trend",
+        "top_opportunities": "Top Opportunities",
+        "needs_attention": "Needs Attention",
+        "compliance_title": "Compliance Overview",
+        "upload_document": "Upload document",
+        "opportunities_title": "Procurement opportunities",
+        "sync_praz": "Sync PRAZ tenders",
+        "upload_tender": "Upload tender PDF",
+        "assistant_sub": "Ask in English, ChiShona, or IsiNdebele about tenders, compliance, or workspace tasks.",
+        "assistant_help": "How can FambisAi help?",
+        "assistant_placeholder": "Ask FambisAi in English, Shona, or IsiNdebele…",
+        "new_chat": "New chat",
+        "recent_chats": "Recent chats",
+        "sign_out": "Sign out",
+        "my_business": "My Business",
+        "settings": "Settings",
+    },
+    "sn": {
+        "nav_dashboard": "Dheshibhodhi",
+        "nav_opportunities": "Matenda",
+        "nav_documents": "Magwaro",
+        "nav_compliance": "Kutevedzera",
+        "nav_workspace": "Nzvimbo yebasa",
+        "nav_assistant": "FambisAi",
+        "nav_business": "Bhizinesi",
+        "nav_admin": "Admin",
+        "overview_title": "Pfupiso yeMatenda",
+        "new_bid": "Tanga bhidhi",
+        "active_opportunities": "Matenda\nAripo",
+        "total_assessments": "Kuongorora\nKwese",
+        "verified_documents": "Magwaro\nAkasimbiswa",
+        "readiness_progress": "Kugadzirira Kwebhidhi",
+        "opportunity_status": "Mamiriro eMatenda",
+        "activity_trend": "Mafambiro eBasa",
+        "top_opportunities": "Matenda Akakukodzerai",
+        "needs_attention": "Zvinoda Kugadziriswa",
+        "compliance_title": "Mamiriro eMagwaro",
+        "upload_document": "Isa gwaro",
+        "opportunities_title": "Matenda ebhizinesi renyu",
+        "sync_praz": "Tora matenda paPRAZ",
+        "upload_tender": "Isa PDF retenda",
+        "assistant_sub": "Bvunzai neChiShona, English, kana IsiNdebele nezvematenda, magwaro, kana mabasa.",
+        "assistant_help": "FambisAi ingakubatsirei sei?",
+        "assistant_placeholder": "Bvunzai FambisAi neChiShona, English, kana IsiNdebele…",
+        "new_chat": "Hurukuro itsva",
+        "recent_chats": "Hurukuro dzapfuura",
+        "sign_out": "Buda",
+        "my_business": "Bhizinesi Rangu",
+        "settings": "Zvirongwa",
+    },
+    "nd": {
+        "nav_dashboard": "Ideshibhodi",
+        "nav_opportunities": "Amathenda",
+        "nav_documents": "Amaphepha",
+        "nav_compliance": "Ukuthobela",
+        "nav_workspace": "Indawo yomsebenzi",
+        "nav_assistant": "FambisAi",
+        "nav_business": "Ibhizinisi",
+        "nav_admin": "Admin",
+        "overview_title": "Isifinyezo saMathenda",
+        "new_bid": "Qala ibhidi",
+        "active_opportunities": "Amathenda\nAkhona",
+        "total_assessments": "Ukuhlola\nKonke",
+        "verified_documents": "Amaphepha\nAqinisekisiwe",
+        "readiness_progress": "Ukulungela Ibhidi",
+        "opportunity_status": "Isimo saMathenda",
+        "activity_trend": "Ukuqhubeka koMsebenzi",
+        "top_opportunities": "Amathenda Akufaneleyo",
+        "needs_attention": "Okudinga Ukulungiswa",
+        "compliance_title": "Isimo soKuthobela",
+        "upload_document": "Faka iphepha",
+        "opportunities_title": "Amathenda ebhizinisi lakho",
+        "sync_praz": "Landa amathenda kuPRAZ",
+        "upload_tender": "Faka i-PDF yethenda",
+        "assistant_sub": "Buza nge-IsiNdebele, English, kumbe ChiShona ngamathenda, amaphepha, loba umsebenzi.",
+        "assistant_help": "IFambisAi ingakusiza ngani?",
+        "assistant_placeholder": "Buza iFambisAi nge-IsiNdebele, English, kumbe ChiShona…",
+        "new_chat": "Ingxoxo entsha",
+        "recent_chats": "Izingxoxo ezidlulileyo",
+        "sign_out": "Phuma",
+        "my_business": "Ibhizinisi Lami",
+        "settings": "Izilungiselelo",
+    },
+}
+
+
+def get_lang() -> str:
+    code = (session.get("lang") or "en").lower()
+    return code if code in SUPPORTED_LANGS else "en"
+
+
+def t(key: str, lang: str | None = None) -> str:
+    code = lang or get_lang()
+    return TRANSLATIONS.get(code, TRANSLATIONS["en"]).get(key, TRANSLATIONS["en"].get(key, key))

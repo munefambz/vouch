@@ -173,17 +173,23 @@
           window.alert("Voice input requires a browser with Web Speech API support (e.g. Chrome, Edge, or Safari).");
         });
       } else {
+        const SPEECH_LANG_MAP = { en: "en-ZW", sn: "sn-ZW", nd: "nd-ZW" };
+        const uiLang = (document.documentElement.dataset.lang || "en").toLowerCase();
         const recognition = new SpeechRecognition();
-        recognition.lang = "en-US";
+        recognition.lang = SPEECH_LANG_MAP[uiLang] || "en-ZW";
         recognition.interimResults = true;
         recognition.continuous = false;
         let isRecording = false;
         let baseText = "";
+        let retriedFallback = false;
 
         voiceBtn.addEventListener("click", () => {
           if (isRecording) {
             recognition.stop();
           } else {
+            retriedFallback = false;
+            const currentLang = (document.documentElement.dataset.lang || "en").toLowerCase();
+            recognition.lang = SPEECH_LANG_MAP[currentLang] || "en-ZW";
             baseText = (input.value || "").trim();
             recognition.start();
           }
@@ -191,7 +197,7 @@
         recognition.onstart = () => {
           isRecording = true;
           voiceBtn.classList.add("recording");
-          voiceBtn.title = "Listening… click to stop";
+          voiceBtn.title = `Listening (${recognition.lang})… click to stop`;
         };
         recognition.onresult = (event) => {
           let transcript = "";
@@ -201,7 +207,13 @@
           input.value = (baseText ? baseText + " " : "") + transcript.trim();
           autoGrow();
         };
-        recognition.onerror = () => {
+        recognition.onerror = (event) => {
+          if (event.error === "language-not-supported" && !retriedFallback && recognition.lang !== "en-ZW") {
+            retriedFallback = true;
+            recognition.lang = "en-ZW";
+            recognition.start();
+            return;
+          }
           isRecording = false;
           voiceBtn.classList.remove("recording");
           voiceBtn.title = "Speak your question";

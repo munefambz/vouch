@@ -9,6 +9,7 @@ from flask import current_app
 from sqlalchemy import or_
 
 from ..extensions import db
+from ..i18n import SUPPORTED_LANGS, get_lang
 from ..models import (
     Assessment,
     AssistantConversation,
@@ -24,6 +25,7 @@ from ..models import (
     utcnow,
 )
 from ..services.audit import audit
+from ..services.cache import cache_delete_prefix, cache_get, cache_set
 from .client import get_client
 
 ACTION_PATTERN = re.compile(r"<vouch_action>\s*(\{.*?\})\s*</vouch_action>", re.DOTALL)
@@ -46,6 +48,7 @@ Grounding rules:
 - Never invent tender listings, references, documents, or deadlines that are not in context.
 - Never present an AI assessment as an official procurement decision; remind the user to confirm with the procuring entity.
 - Be practical, concise, and specific. Refer to the user's business by name when helpful.
+- Multilingual support: You fluently understand and reply in English, ChiShona (Shona), and IsiNdebele (Ndebele). Match the language the user writes/speaks in (or their active UI language), while keeping official tender titles, references, and `<vouch_action>` JSON keys exact.
 
 WORKSPACE ACTIONS:
 When the user asks you to do something in Vouch (e.g., create a bid workspace, add/complete tasks, save/dismiss a tender, update workspace notes, update business profile/preferences, run an assessment, or sync PRAZ tenders), emit one or more <vouch_action>{...}</vouch_action> JSON blocks anywhere in your response.
@@ -231,12 +234,21 @@ def _execute_actions(
 
     cleaned = INTERNAL_ID_LEAK.sub("", ACTION_PATTERN.sub("", raw_text)).strip()
     if executed:
+        if business:
+            cache_delete_prefix(f"ctx:{business.id}:")
+        else:
+            cache_delete_prefix("ctx:")
         summary = "\n".join(f"• {item}" for item in executed)
         cleaned = f"{cleaned}\n\nActions completed:\n{summary}".strip()
     return cleaned, executed
 
 
 def build_context(conversation: AssistantConversation) -> tuple[str, list[str]]:
+    cache_key = f"ctx:{conversation.business_id or 0}:{conversation.tender_id or 0}"
+    cached = cache_get(cache_key)
+    if isinstance(cached, dict) and "context" in cached and "sources" in cached:
+        return cached["context"], list(cached["sources"])
+
     sources = []
     now = utcnow()
     lines = [f"CURRENT DATE (UTC): {now.strftime('%Y-%m-%d %H:%M')}"]
@@ -348,7 +360,9 @@ def build_context(conversation: AssistantConversation) -> tuple[str, list[str]]:
                     base_line += f" | Summary: {t.description[:220]}"
                 lines.append(base_line)
             sources.append(f"{len(tenders)} Vouch opportunities")
-    return "\n".join(lines)[:22000], sources
+    final_ctx = "\n".join(lines)[:22000]
+    cache_set(cache_key, {"context": final_ctx, "sources": sources}, ttl_seconds=120)
+    return final_ctx, sources
 
 
 def _auto_title(client, question: str, answer_text: str, *, user_id, business_id) -> str | None:
@@ -388,12 +402,32 @@ def answer(
 ) -> AssistantMessage:
     client = get_client()
     context, sources = build_context(conversation)
-    history = db.session.query(AssistantMessage).filter_by(conversation_id=conversation.id).order_by(
+    all_history = db.session.query(AssistantMessage).filter_by(conversation_id=conversation.id).order_by(
         AssistantMessage.id
-    ).all()[-10:]
-    messages = [{"role": "system", "content": SYSTEM}]
+    ).all()
+    history = all_history[-10:]
+    lang_code = get_lang()
+    lang_name = SUPPORTED_LANGS.get(lang_code, "English")
+
+    messages = [{"role": "system", "content": SYSTEM + f"\nActive UI language: {lang_name} ({lang_code})."}]
     if context:
         messages.append({"role": "system", "content": "VOUCH PLATFORM CONTEXT:\n" + context})
+    if len(all_history) > 10:
+        earlier_topics = "; ".join(
+            m.content[:90].replace("\n", " ") for m in all_history[:-10] if m.role == "user"
+        )[:600]
+        if earlier_topics:
+            messages.append({"role": "system", "content": f"EARLIER CONVERSATION TOPICS: {earlier_topics}"})
+
+    doc_cache_key = f"conv_doc:{conversation.id}"
+    if attachment_name and attachment_text:
+        cache_set(doc_cache_key, {"name": attachment_name, "text": attachment_text[:12000]}, ttl_seconds=1800)
+    else:
+        cached_doc = cache_get(doc_cache_key)
+        if isinstance(cached_doc, dict) and cached_doc.get("text"):
+            attachment_name = cached_doc.get("name")
+            attachment_text = cached_doc.get("text")
+
     if attachment_name and attachment_text:
         messages.append({
             "role": "system",

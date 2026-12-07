@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang|default('en') }}" data-lang="{{ lang|default('en') }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -27,13 +27,13 @@
 
     {% if current_user.is_authenticated %}
       {% set nav_items = [
-        ('Dashboard', url_for('main.overview'), ['/overview']),
-        ('Opportunities', url_for('tenders.opportunities'), ['/opportunities', '/tenders']),
-        ('Documents', url_for('documents.list_documents'), ['/documents']),
-        ('Compliance', url_for('documents.compliance'), ['/compliance']),
-        ('Workspace', url_for('workspace.index'), ['/workspace']),
-        ('FambisAi', url_for('assistant.index'), ['/assistant']),
-        ('Business', url_for('business.profile'), ['/business', '/onboarding'])
+        (t('nav_dashboard'), url_for('main.overview'), ['/overview']),
+        (t('nav_opportunities'), url_for('tenders.opportunities'), ['/opportunities', '/tenders']),
+        (t('nav_documents'), url_for('documents.list_documents'), ['/documents']),
+        (t('nav_compliance'), url_for('documents.compliance'), ['/compliance']),
+        (t('nav_workspace'), url_for('workspace.index'), ['/workspace']),
+        (t('nav_assistant'), url_for('assistant.index'), ['/assistant']),
+        (t('nav_business'), url_for('business.profile'), ['/business', '/onboarding'])
       ] %}
       <nav class="top-tabs" aria-label="Main navigation">
         {% for label, href, prefixes in nav_items %}
@@ -41,7 +41,7 @@
           <a class="top-tab {{ 'active' if active }}" href="{{ href }}">{{ label }}</a>
         {% endfor %}
         {% if current_user.role == 'admin' %}
-          <a class="top-tab {{ 'active' if request.path.startswith('/admin') }}" href="{{ url_for('admin.dashboard') }}">Admin</a>
+          <a class="top-tab {{ 'active' if request.path.startswith('/admin') }}" href="{{ url_for('admin.dashboard') }}">{{ t('nav_admin') }}</a>
         {% endif %}
       </nav>
     {% else %}
@@ -49,6 +49,11 @@
     {% endif %}
 
     <div class="topbar-actions">
+      <div class="seg-toggle" role="group" aria-label="Language selector" title="Language">
+        {% for code in ['en', 'sn', 'nd'] %}
+          <a class="seg-btn {{ 'active' if lang == code }}" href="{{ url_for('main.set_language', code=code) }}" style="display:grid;place-items:center;text-transform:uppercase;font-size:11px">{{ code }}</a>
+        {% endfor %}
+      </div>
       {% if current_user.is_authenticated %}
         <a class="icon-pill-btn {{ 'active' if request.path.startswith('/settings') }}" href="{{ url_for('notifications.settings') }}" title="Settings" aria-label="Settings">
           {{ icon('settings') }}
@@ -70,11 +75,11 @@
               <div class="user-dropdown-name">{{ current_user.full_name }}</div>
               <div class="user-dropdown-meta">{{ current_business.display_name if current_business else current_user.email }}</div>
             </div>
-            <a class="user-dropdown-item" href="{{ url_for('business.profile') }}">{{ icon('building', 'icon-sm') }} My Business</a>
-            <a class="user-dropdown-item" href="{{ url_for('notifications.settings') }}">{{ icon('settings', 'icon-sm') }} Settings</a>
+            <a class="user-dropdown-item" href="{{ url_for('business.profile') }}">{{ icon('building', 'icon-sm') }} {{ t('my_business') }}</a>
+            <a class="user-dropdown-item" href="{{ url_for('notifications.settings') }}">{{ icon('settings', 'icon-sm') }} {{ t('settings') }}</a>
             <form method="post" action="{{ url_for('auth.logout') }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-              <button class="user-dropdown-item danger" type="submit">{{ icon('logout', 'icon-sm') }} Sign out</button>
+              <button class="user-dropdown-item danger" type="submit">{{ icon('logout', 'icon-sm') }} {{ t('sign_out') }}</button>
             </form>
           </div>
         </div>

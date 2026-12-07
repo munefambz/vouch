@@ -5,16 +5,27 @@ import calendar
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 
-from flask import Blueprint, redirect, render_template, request, url_for
+from flask import Blueprint, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 
 from ..extensions import db
+from ..i18n import SUPPORTED_LANGS
 from ..models import (
     Assessment, BidWorkspace, BusinessDocument, Notification, Tender, utcnow,
 )
 from .helpers import business_required, current_business
 
 main_bp = Blueprint("main", __name__)
+
+
+@main_bp.route("/lang/<code>")
+def set_language(code: str):
+    if code in SUPPORTED_LANGS:
+        session["lang"] = code
+    ref = request.referrer or ""
+    if ref.startswith(request.host_url):
+        return redirect(ref)
+    return redirect(url_for("main.overview" if current_user.is_authenticated else "main.index"))
 
 
 @main_bp.route("/")

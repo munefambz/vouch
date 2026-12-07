@@ -8,6 +8,7 @@ from ..ai.assistant import answer
 from ..extensions import db
 from ..models import AssistantConversation, AssistantMessage, utcnow
 from ..services.audit import audit
+from ..services.cache import cache_get, cache_set
 from ..services.files import UploadError, extract_text, save_upload
 from .helpers import current_business
 
@@ -75,7 +76,12 @@ def ask(conv_id: int):
             try:
                 saved = save_upload(uploaded, prefix="chat")
                 attachment_name = saved["original_filename"]
-                attachment_text = extract_text(saved["stored_path"], limit=12000)
+                txt_key = f"file_txt:{saved['sha256']}"
+                attachment_text = cache_get(txt_key)
+                if attachment_text is None:
+                    attachment_text = extract_text(saved["stored_path"], limit=12000)
+                    if attachment_text:
+                        cache_set(txt_key, attachment_text, ttl_seconds=3600)
                 if not attachment_text:
                     attachment_text = "(No readable text could be extracted from this file.)"
             except UploadError as exc:

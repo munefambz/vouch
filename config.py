@@ -75,6 +75,7 @@ class Config:
     MATCH_DIGEST_TZ = os.getenv("MATCH_DIGEST_TZ", "Africa/Harare")
 
     UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", str(BASE_DIR / "instance" / "uploads"))
+    REDIS_URL = os.getenv("REDIS_URL", "").strip()
 
     TESTING = False
     WTF_CSRF_ENABLED = False  # No Flask-WTF; CSRF handled explicitly for state-changing routes

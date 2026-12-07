@@ -4,8 +4,8 @@
 {% block topbar %}AI Assistant{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><div class="eyebrow">Powered by CAIMEX · grounded in your Vouch data</div><h1 style="margin-top:4px">FambisAi</h1>
-  <p>Ask about your business profile, an opportunity, requirements or what to do next — then act on the answer.</p></div>
+  <div><div class="eyebrow">Context-grounded</div><h1 style="margin-top:4px">FambisAi</h1>
+  <p>{{ t('assistant_sub') }}</p></div>
 </div>
 {% if not caimex_configured %}<div class="alert error compact"><strong>AI is not available yet.</strong> Ask the platform administrator to turn it on.</div>{% endif %}
 
@@ -15,9 +15,9 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       {% if request.args.get('tender_id') %}<input type="hidden" name="tender_id" value="{{ request.args.get('tender_id') }}">{% endif %}
       <input type="hidden" name="title" value="New conversation">
-      <button class="btn btn-primary" type="submit" style="width:100%">{{ icon('plus', 'icon-sm') }} New chat</button>
+      <button class="btn btn-primary" type="submit" style="width:100%">{{ icon('plus', 'icon-sm') }} {{ t('new_chat') }}</button>
     </form>
-    <div class="section-label" style="margin-top:8px">Recent chats</div>
+    <div class="section-label" style="margin-top:8px">{{ t('recent_chats') }}</div>
     <div class="stack" style="gap:4px">
       {% for c in conversations %}
         <a class="history-item {{ 'active' if active and c.id == active.id }}" href="{{ url_for('assistant.index', c=c.id) }}">
@@ -44,7 +44,7 @@
           {% else %}
             <div class="chat-empty">
               <div class="empty-icon">{{ icon('spark', 'icon-lg') }}</div>
-              <h2>How can FambisAi help?</h2>
+              <h2>{{ t('assistant_help') }}</h2>
               <p class="muted">Answers use your saved business profile, documents and tender assessments — and can run workspace actions for you.</p>
               <div class="chat-suggestions">
                 <button type="button" class="suggestion" data-question="Which opportunities best fit my business?">Which opportunities best fit my business?</button>
@@ -64,7 +64,7 @@
           <button class="composer-icon-btn" id="assistant-attach-btn" type="button" title="Attach file (PDF, DOCX, TXT, MD)" aria-label="Attach file">
             {{ icon('upload', 'icon-sm') }}
           </button>
-          <textarea id="assistant-question" rows="1" placeholder="Ask FambisAi anything about your tenders or business…"></textarea>
+          <textarea id="assistant-question" rows="1" placeholder="{{ t('assistant_placeholder') }}"></textarea>
           <button class="composer-icon-btn" id="assistant-voice-btn" type="button" title="Speak your question" aria-label="Voice input">
             <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <rect x="9" y="3" width="6" height="11" rx="3"/>

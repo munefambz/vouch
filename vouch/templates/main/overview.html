@@ -30,14 +30,14 @@
 
 <div class="dash-header-row">
   <div>
-    <h1>Procurement Overview</h1>
+    <h1>{{ t('overview_title') }}</h1>
   </div>
   <div class="dash-header-actions">
     {% if current_business and current_business.is_demo %}
       <span class="kpi-pill">Demo workspace</span>
     {% endif %}
     <a class="btn-dark-pill" href="{{ url_for('tenders.opportunities') }}">
-      {{ icon('briefcase', 'icon-sm') }} New bid
+      {{ icon('briefcase', 'icon-sm') }} {{ t('new_bid') }}
     </a>
   </div>
 </div>
@@ -70,7 +70,7 @@
         <span class="kpi-icon-ring green">
           <span class="kpi-icon-core">{{ icon('briefcase', 'icon-sm') }}</span>
         </span>
-        <div class="kpi-label">Active<br>Opportunities</div>
+        <div class="kpi-label">{{ t('active_opportunities')|replace('\n', '<br>')|safe }}</div>
       </div>
       <a class="kpi-arrow-btn" href="{{ url_for('tenders.opportunities') }}" title="View opportunities" aria-label="View opportunities">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
@@ -95,7 +95,7 @@
         <span class="kpi-icon-ring blue">
           <span class="kpi-icon-core">{{ icon('clipboard', 'icon-sm') }}</span>
         </span>
-        <div class="kpi-label">Total<br>Assessments</div>
+        <div class="kpi-label">{{ t('total_assessments')|replace('\n', '<br>')|safe }}</div>
       </div>
       <a class="kpi-arrow-btn" href="{{ url_for('tenders.opportunities') }}" title="Run assessment" aria-label="Run assessment">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
@@ -118,7 +118,7 @@
         <span class="kpi-icon-ring pink">
           <span class="kpi-icon-core">{{ icon('shield', 'icon-sm') }}</span>
         </span>
-        <div class="kpi-label">Verified<br>Documents</div>
+        <div class="kpi-label">{{ t('verified_documents')|replace('\n', '<br>')|safe }}</div>
       </div>
       <a class="kpi-arrow-btn" href="{{ url_for('documents.list_documents') }}" title="View documents" aria-label="View documents">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
@@ -147,7 +147,7 @@
   <article class="dash-card viz-card">
     <div class="progress-top">
       <div>
-        <h3 class="viz-title">Readiness Progress</h3>
+        <h3 class="viz-title">{{ t('readiness_progress') }}</h3>
         <div class="viz-big-pct">{{ overall_pct }}%</div>
         <div class="viz-sub">Average readiness score</div>
       </div>
@@ -204,7 +204,7 @@
   <!-- Card 5: Opportunity Status (Segmented Donut + Hatched Progress Bars) -->
   <article class="dash-card viz-card">
     <div class="viz-head">
-      <h3 class="viz-title">Opportunity Status</h3>
+      <h3 class="viz-title">{{ t('opportunity_status') }}</h3>
       <div class="seg-toggle" role="group" aria-label="Display mode">
         <button type="button" class="seg-btn active" data-status-mode="count">Σ</button>
         <button type="button" class="seg-btn" data-status-mode="pct">%</button>
@@ -278,7 +278,7 @@
   <!-- Card 6: Activity Trend (Smooth Dual-Line Spline Chart) -->
   <article class="dash-card viz-card">
     <div class="viz-head">
-      <h3 class="viz-title">Activity Trend</h3>
+      <h3 class="viz-title">{{ t('activity_trend') }}</h3>
       <span class="kpi-pill">Daily ⌄</span>
     </div>
 
@@ -333,7 +333,7 @@
 <section class="secondary-grid">
   <div class="dash-card">
     <div class="viz-head">
-      <h3 class="viz-title">Top Opportunities</h3>
+      <h3 class="viz-title">{{ t('top_opportunities') }}</h3>
       <a class="kpi-pill" href="{{ url_for('tenders.opportunities') }}">View all →</a>
     </div>
     <div class="mini-list">
@@ -354,7 +354,7 @@
 
   <div class="dash-card">
     <div class="viz-head">
-      <h3 class="viz-title">Needs Attention</h3>
+      <h3 class="viz-title">{{ t('needs_attention') }}</h3>
       <a class="kpi-pill" href="{{ url_for('documents.compliance') }}">Compliance →</a>
     </div>
     <div class="mini-list">
