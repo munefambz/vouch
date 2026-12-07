@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon with context %}
+{% block title %}Upload tender{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Tender Bid Builder</div>
+    <h1 style="margin-top:4px">Upload a tender document</h1>
+    <p>Upload a tender PDF, DOCX, or TXT notice to extract requirements, check compliance gaps, and build a priced bid pack.</p>
+  </div>
+  <a class="btn" href="{{ url_for('tenders.opportunities') }}">Back to opportunities</a>
+</div>
+
+<div class="card" style="max-width:760px">
+  <form method="post" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-row">
+      <label for="file">Tender document (PDF, DOCX, TXT) *</label>
+      <input id="file" name="file" type="file" required accept=".pdf,.doc,.docx,.txt,.md">
+    </div>
+    <div class="grid grid-2">
+      <div class="form-row">
+        <label for="title">Tender title</label>
+        <input id="title" name="title" placeholder="Auto-filled from filename if left blank">
+      </div>
+      <div class="form-row">
+        <label for="reference">Tender reference</label>
+        <input id="reference" name="reference" placeholder="e.g. KCC/ES/T/2026/031">
+      </div>
+      <div class="form-row">
+        <label for="procuring_entity">Procuring entity</label>
+        <input id="procuring_entity" name="procuring_entity" placeholder="e.g. Kopje City Council">
+      </div>
+      <div class="form-row">
+        <label for="closing_date">Closing date</label>
+        <input id="closing_date" name="closing_date" type="date">
+      </div>
+    </div>
+    <div class="form-row">
+      <label for="description">Summary / notes</label>
+      <textarea id="description" name="description" placeholder="Optional scope summary"></textarea>
+    </div>
+    <div class="row">
+      <button class="btn btn-primary" type="submit">{{ icon('upload', 'icon-sm') }} Upload tender</button>
+      <a class="btn" href="{{ url_for('tenders.opportunities') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

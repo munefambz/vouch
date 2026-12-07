@@ -304,6 +304,8 @@ class TenderRequirement(Base):
     origin: Mapped[str] = mapped_column(
         String(24), default="ai_extracted", nullable=False
     )  # portal | ai_extracted | user
+    requirement_code: Mapped[str] = mapped_column(String(32), default="", nullable=False)
+    page_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     analysis_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("tender_analyses.id", ondelete="SET NULL"), nullable=True
     )
@@ -478,6 +480,9 @@ class BidWorkspace(Base):
     notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
     important_dates: Mapped[str] = mapped_column(Text, default="", nullable=False)
     status: Mapped[str] = mapped_column(String(24), default="preparing", nullable=False)
+    zig_usd_rate: Mapped[float] = mapped_column(Float, default=26.5, nullable=False)
+    contingency_pct: Mapped[float] = mapped_column(Float, default=10.0, nullable=False)
+    vat_pct: Mapped[float] = mapped_column(Float, default=15.0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow, onupdate=utcnow, nullable=False
@@ -486,6 +491,9 @@ class BidWorkspace(Base):
     business: Mapped[Business] = relationship(back_populates="workspaces")
     tender: Mapped[Tender] = relationship(back_populates="workspaces")
     tasks: Mapped[list["BidTask"]] = relationship(back_populates="workspace")
+    boq_items: Mapped[list["BoqItem"]] = relationship(
+        back_populates="workspace", order_by="BoqItem.id"
+    )
 
     @property
     def progress(self) -> int:
@@ -518,6 +526,31 @@ class BidTask(Base):
 
     workspace: Mapped[BidWorkspace] = relationship(back_populates="tasks")
     document: Mapped[BusinessDocument | None] = relationship("BusinessDocument")
+
+
+class BoqItem(Base):
+    __tablename__ = "boq_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    workspace_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("bid_workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    item_no: Mapped[str] = mapped_column(String(32), default="", nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    unit: Mapped[str] = mapped_column(String(32), default="No", nullable=False)
+    quantity: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
+    supplier_cost: Mapped[float | None] = mapped_column(Float, nullable=True)
+    currency: Mapped[str] = mapped_column(String(12), default="USD", nullable=False)
+    cost_unit: Mapped[str] = mapped_column(String(64), default="each", nullable=False)
+    boq_units_per_cost_unit: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
+    markup_pct: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    unit_rate_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    amount_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    is_provisional: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_missing_price: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    source_note: Mapped[str] = mapped_column(String(255), default="", nullable=False)
+
+    workspace: Mapped[BidWorkspace] = relationship(back_populates="boq_items")
 
 
 class AuditLog(Base):

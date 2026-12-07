@@ -8,7 +8,8 @@
   <p>{{ workspace.tender.procuring_entity }} · {{ workspace.tender.reference or workspace.tender.external_id }}</p></div>
   <div class="row">
     <a class="btn" href="{{ url_for('tenders.detail', tender_id=workspace.tender_id) }}">View analysis</a>
-    <a class="btn btn-primary" href="{{ url_for('workspace.report', workspace_id=workspace.id) }}">{{ icon('download') }} Readiness report</a>
+    <a class="btn" href="{{ url_for('workspace.report', workspace_id=workspace.id) }}">Bid Pack preview</a>
+    <a class="btn btn-primary" href="{{ url_for('workspace.bid_pack_pdf', workspace_id=workspace.id) }}">{{ icon('download', 'icon-sm') }} Download Bid Pack PDF</a>
   </div>
 </div>
 
@@ -74,5 +75,96 @@
     </form>
     <div class="alert warn" style="margin-top:var(--space-4)">Final review and submission remain your responsibility. Vouch does not submit tenders.</div>
   </div>
+</div>
+
+<!-- Bill of Quantities & Cost Sheet Pricing -->
+<div class="card" style="margin-top:var(--space-4)">
+  <div class="card-head">
+    <div>
+      <h3>Bill of Quantities (BOQ) &amp; Cost Sheet Pricing</h3>
+      <div class="card-sub">Upload your <code>cost_sheet.csv</code> and optional <code>boq_blank.csv</code>. Expired quotes are skipped and calculations are 100% deterministic.</div>
+    </div>
+    {% if boq_totals.item_count %}
+      <span class="badge {{ 'danger' if boq_totals.unpriced_count else 'success' }}">
+        {{ boq_totals.unpriced_count ~ ' unpriced line(s)' if boq_totals.unpriced_count else 'All ' ~ boq_totals.item_count ~ ' lines priced' }}
+      </span>
+    {% endif %}
+  </div>
+
+  <form method="post" action="{{ url_for('workspace.upload_boq', workspace_id=workspace.id) }}" enctype="multipart/form-data" class="filters" style="margin-bottom:var(--space-4)">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-row"><label>Cost sheet (CSV)</label><input type="file" name="cost_sheet" accept=".csv"></div>
+    <div class="form-row"><label>Blank BOQ (CSV, optional)</label><input type="file" name="boq_blank" accept=".csv"></div>
+    <div class="form-row" style="max-width:130px"><label>ZiG / 1 USD</label><input type="number" step="0.01" name="zig_usd_rate" value="{{ workspace.zig_usd_rate }}"></div>
+    <div class="form-row" style="max-width:120px"><label>Contingency %</label><input type="number" step="0.1" name="contingency_pct" value="{{ workspace.contingency_pct }}"></div>
+    <div class="form-row" style="max-width:100px"><label>VAT %</label><input type="number" step="0.1" name="vat_pct" value="{{ workspace.vat_pct }}"></div>
+    <div class="form-row"><label>&nbsp;</label><button class="btn btn-primary" type="submit">{{ icon('upload', 'icon-sm') }} Price BOQ</button></div>
+  </form>
+
+  {% if workspace.boq_items %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Description</th>
+          <th>Unit</th>
+          <th>Qty</th>
+          <th>Source Cost</th>
+          <th>Unit Rate (USD)</th>
+          <th>Amount (USD)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for it in workspace.boq_items %}
+        <tr>
+          <td><strong>{{ it.item_no }}</strong></td>
+          <td>
+            {{ it.description }}
+            {% if it.is_provisional %}<span class="badge">Provisional</span>{% endif %}
+            {% if it.source_note %}<span class="secondary">{{ it.source_note }}</span>{% endif %}
+          </td>
+          <td>{{ it.unit }}</td>
+          <td>{{ '%g'|format(it.quantity) }}</td>
+          <td>
+            {% if it.supplier_cost is not none %}
+              {{ '%.2f'|format(it.supplier_cost) }} {{ it.currency }} / {{ it.cost_unit }}
+              {% if it.markup_pct %}<span class="secondary">+{{ '%g'|format(it.markup_pct) }}% markup</span>{% endif %}
+            {% else %}
+              <span class="muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if it.is_provisional %}
+              ${{ '%.2f'|format(it.unit_rate_usd) }}
+            {% else %}
+              <form method="post" action="{{ url_for('workspace.edit_boq_item', workspace_id=workspace.id, item_id=it.id) }}" class="row" style="gap:4px;flex-wrap:nowrap">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="number" step="0.01" name="unit_rate_usd" value="{{ '%.2f'|format(it.unit_rate_usd) if it.unit_rate_usd is not none else '' }}" placeholder="Unpriced" style="width:96px;padding:6px 8px">
+                <button class="btn btn-sm" type="submit">Save</button>
+              </form>
+            {% endif %}
+          </td>
+          <td>
+            {% if it.amount_usd is not none %}
+              <strong>${{ '{:,.2f}'.format(it.amount_usd) }}</strong>
+            {% else %}
+              <span class="badge danger">Unpriced</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid grid-3" style="margin-top:var(--space-4)">
+    <div class="stat"><div class="label">Subtotal Measured</div><div class="value" style="font-size:24px">${{ '{:,.2f}'.format(boq_totals.subtotal_measured) }}</div></div>
+    <div class="stat"><div class="label">Contingency ({{ '%g'|format(boq_totals.contingency_pct) }}%) + Provisional</div><div class="value" style="font-size:24px">${{ '{:,.2f}'.format(boq_totals.contingency + boq_totals.provisional_sums) }}</div></div>
+    <div class="stat"><div class="label">Total Incl. {{ '%g'|format(boq_totals.vat_pct) }}% VAT (USD)</div><div class="value" style="font-size:24px;color:var(--success)">${{ '{:,.2f}'.format(boq_totals.total_incl_vat) }}</div><div class="foot">Excl. VAT: ${{ '{:,.2f}'.format(boq_totals.total_excl_vat) }}</div></div>
+  </div>
+  {% else %}
+    <p class="muted" style="margin:0">No BOQ lines yet. Upload a <code>cost_sheet.csv</code> above to price your bid.</p>
+  {% endif %}
 </div>
 {% endblock %}

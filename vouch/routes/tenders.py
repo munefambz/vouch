@@ -246,7 +246,42 @@ def sync_live_praz():
         flash(f"PRAZ sync failed: {log.error or 'portal unreachable'}", "error")
     else:
         flash(
-            f"PRAZ sync complete: {log.imported_count} new, {log.updated_count} updated.",
+            f"PRAZ sync complete: {log.tenders_found} found, {log.tenders_new} new, {log.tenders_updated} updated.",
             "success",
         )
     return redirect(url_for("tenders.opportunities"))
+
+
+@tenders_bp.route("/opportunities/upload", methods=["GET", "POST"])
+@login_required
+@business_required
+def upload_tender():
+    """Allow any SME user to upload a tender PDF/DOCX/TXT and start building a bid."""
+    from ..services.tenders import import_manual_tender
+    from .helpers import parse_date
+
+    if request.method == "POST":
+        title = (request.form.get("title") or "").strip()
+        file = request.files.get("file")
+        if not title and file and file.filename:
+            title = Path(file.filename).stem.replace("_", " ").replace("-", " ").strip()[:200]
+        if not title:
+            flash("Enter a tender title or select a tender file.", "error")
+            return render_template("tenders/upload.html")
+        try:
+            tender = import_manual_tender(
+                title=title,
+                reference=(request.form.get("reference") or "").strip(),
+                procuring_entity=(request.form.get("procuring_entity") or "").strip(),
+                closing_date=parse_date(request.form.get("closing_date")),
+                publish_date=parse_date(request.form.get("publish_date")),
+                description=(request.form.get("description") or "").strip(),
+                source_url=(request.form.get("source_url") or "").strip(),
+                file=file,
+                user_id=current_user.id,
+            )
+            flash("Tender uploaded. Run AI analysis or open the Bid Workspace to build your bid.", "success")
+            return redirect(url_for("tenders.detail", tender_id=tender.id))
+        except Exception as exc:
+            flash(f"Could not upload tender: {exc}", "error")
+    return render_template("tenders/upload.html")

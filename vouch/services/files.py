@@ -76,3 +76,39 @@ def extract_text(path: str, limit: int = 12000) -> str:
     except Exception:
         return ""
     return text[:limit].strip()
+
+
+def extract_pages(path: str, max_pages: int = 120, limit: int = 120000) -> list[tuple[int, str]]:
+    """Extract text per page as (1-based page_number, text) for long-PDF traceability."""
+    p = Path(path)
+    suffix = p.suffix.lower()
+    pages: list[tuple[int, str]] = []
+    total_chars = 0
+    try:
+        if suffix in {".txt", ".md"}:
+            raw = p.read_text(encoding="utf-8", errors="ignore")
+            # Split long text files into ~3500-char pseudo-pages for chunking
+            chunk_size = 3500
+            for idx in range(0, min(len(raw), limit), chunk_size):
+                pages.append((idx // chunk_size + 1, raw[idx:idx + chunk_size]))
+        elif suffix == ".pdf":
+            from pypdf import PdfReader
+
+            reader = PdfReader(str(p))
+            for idx, page in enumerate(reader.pages[:max_pages], start=1):
+                txt = (page.extract_text() or "").strip()
+                if not txt:
+                    continue
+                if total_chars + len(txt) > limit:
+                    txt = txt[: max(0, limit - total_chars)]
+                pages.append((idx, txt))
+                total_chars += len(txt)
+                if total_chars >= limit:
+                    break
+        elif suffix in {".docx", ".doc"}:
+            txt = extract_text(path, limit=limit)
+            if txt:
+                pages.append((1, txt))
+    except Exception:
+        return []
+    return pages

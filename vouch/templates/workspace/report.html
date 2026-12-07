@@ -1,48 +1,130 @@
 {% extends 'base.html' %}
-{% block title %}Tender-readiness report{% endblock %}
-{% block topbar %}Readiness report{% endblock %}
+{% from '_icons.html' import icon with context %}
+{% block title %}Bid Pack Report{% endblock %}
 {% block content %}
-<div class="page-head no-print"><div><div class="eyebrow">Export</div><h1 style="margin-top:4px">Tender-readiness report</h1>
-<p>Print or save this page as a PDF for your records.</p></div>
-  <div class="row"><button class="btn btn-primary" onclick="window.print()">Print / save as PDF</button>
-  <a class="btn" href="{{ url_for('workspace.view', tender_id=workspace.tender_id) }}">Back to workspace</a></div></div>
+<div class="page-head no-print">
+  <div>
+    <div class="eyebrow">Bid Pack Export</div>
+    <h1 style="margin-top:4px">Complete Bid Pack</h1>
+    <p>Disqualification risks, compliance checklist with supporting proof, and priced BOQ.</p>
+  </div>
+  <div class="row">
+    <a class="btn btn-primary" href="{{ url_for('workspace.bid_pack_pdf', workspace_id=workspace.id) }}">{{ icon('download', 'icon-sm') }} Download PDF</a>
+    <button class="btn" onclick="window.print()">Print</button>
+    <a class="btn" href="{{ url_for('workspace.view', tender_id=workspace.tender_id) }}">Back to workspace</a>
+  </div>
+</div>
 
 <div class="card">
-  <div class="spread"><div><h1 style="font-size:22px">Tender-readiness report</h1>
-    <p class="muted">{{ workspace.tender.title }}</p></div>
-    <div style="text-align:right"><strong>{{ business.display_name }}</strong><div class="muted" style="font-size:12px">Generated {{ workspace.updated_at.strftime('%d %b %Y %H:%M') }}</div></div></div>
+  <div class="spread">
+    <div>
+      <h1 style="font-size:22px">{{ workspace.tender.title }}</h1>
+      <p class="muted">{{ workspace.tender.procuring_entity }} · {{ workspace.tender.reference or workspace.tender.external_id }}</p>
+    </div>
+    <div style="text-align:right">
+      <strong>{{ business.display_name }}</strong>
+      <div class="muted" style="font-size:12px">Generated {{ workspace.updated_at.strftime('%d %b %Y %H:%M') }}</div>
+    </div>
+  </div>
 
   <dl class="kv" style="margin-top:var(--space-4)">
-    <dt>Tender reference</dt><dd>{{ workspace.tender.reference or workspace.tender.external_id }}</dd>
-    <dt>Procuring entity</dt><dd>{{ workspace.tender.procuring_entity }}</dd>
     <dt>Closing date</dt><dd>{{ workspace.tender.closing_date.strftime('%d %b %Y %H:%M') if workspace.tender.closing_date else 'Not stated' }}</dd>
-    <dt>Preparation progress</dt><dd>{{ workspace.progress }}% ({{ workspace.tasks|selectattr('status','equalto','done')|list|length }} of {{ workspace.tasks|length }} tasks)</dd>
+    <dt>Checklist progress</dt><dd>{{ workspace.progress }}% ({{ workspace.tasks|selectattr('status','equalto','done')|list|length }} of {{ workspace.tasks|length }} tasks)</dd>
+    {% if boq_totals.item_count %}
+      <dt>Total Bid (Incl. VAT)</dt><dd><strong>${{ '{:,.2f}'.format(boq_totals.total_incl_vat) }} USD</strong> ({{ boq_totals.unpriced_count }} unpriced)</dd>
+    {% endif %}
   </dl>
 
-  {% if assessment %}
-  <div class="section-label">Your readiness at a glance</div>
-  <dl class="kv">
-    <dt>Overall category</dt><dd>{{ assessment.category|replace('_',' ')|title }}</dd>
-    <dt>Business relevance</dt><dd>{{ assessment.business_relevance|int }}%</dd>
-    <dt>Can you apply?</dt><dd>{{ assessment.eligibility_status|replace('_',' ')|title }} — requires confirmation</dd>
-    <dt>Document readiness</dt><dd>{{ assessment.document_readiness|int }}%</dd>
-    <dt>Submission readiness</dt><dd>{{ assessment.submission_readiness|int }}%</dd>
+  <div class="section-label">1. Disqualification risks &amp; missing items</div>
+  {% if assessment and (assessment.disqualifiers or assessment.missing) %}
+    <div class="stack">
+      {% for d in (assessment.disqualifiers or []) %}
+        <div class="alert error compact"><strong>Disqualification risk:</strong> {{ d.requirement }} — {{ d.reason }}</div>
+      {% endfor %}
+      {% for m in (assessment.missing or []) %}
+        <div class="alert warn compact"><strong>Missing / unverified ({{ m.category|replace('_',' ') }}):</strong> {{ m.detail }}</div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert info compact">No critical document disqualifiers flagged. Verify all mandatory requirements before submission.</div>
+  {% endif %}
+  {% if boq_totals.unpriced_count %}
+    <div class="alert error compact"><strong>BOQ risk:</strong> {{ boq_totals.unpriced_count }} BOQ line item(s) are unpriced.</div>
+  {% endif %}
+
+  <div class="section-label">2. Compliance checklist &amp; supporting proof</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Task / Requirement</th><th>Type</th><th>Supporting Proof</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for t in workspace.tasks %}
+        <tr>
+          <td>{{ t.title }}</td>
+          <td>{{ t.kind }}</td>
+          <td>
+            {% if t.document %}
+              <strong>{{ t.document.name }}</strong>
+              <span class="badge {{ 'success' if t.document.status_label == 'Verified' else 'warning' }}">{{ t.document.status_label }}</span>
+            {% else %}
+              <span class="muted">No document mapped</span>
+            {% endif %}
+          </td>
+          <td>{{ t.status|title }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if workspace.boq_items %}
+  <div class="section-label">3. Priced Bill of Quantities (USD, Excl. VAT)</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item</th><th>Description</th><th>Qty</th><th>Unit</th><th>Rate (USD)</th><th>Amount (USD)</th></tr></thead>
+      <tbody>
+        {% for it in workspace.boq_items %}
+        <tr>
+          <td>{{ it.item_no }}</td>
+          <td>{{ it.description }}</td>
+          <td>{{ '%g'|format(it.quantity) }}</td>
+          <td>{{ it.unit }}</td>
+          <td>{{ '$%.2f'|format(it.unit_rate_usd) if it.unit_rate_usd is not none else 'UNPRICED' }}</td>
+          <td>{{ '${:,.2f}'.format(it.amount_usd) if it.amount_usd is not none else 'UNPRICED' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <dl class="kv" style="margin-top:var(--space-3)">
+    <dt>Subtotal Measured</dt><dd>${{ '{:,.2f}'.format(boq_totals.subtotal_measured) }}</dd>
+    <dt>Contingency ({{ '%g'|format(boq_totals.contingency_pct) }}%)</dt><dd>${{ '{:,.2f}'.format(boq_totals.contingency) }}</dd>
+    <dt>Provisional Sums</dt><dd>${{ '{:,.2f}'.format(boq_totals.provisional_sums) }}</dd>
+    <dt>Total Excl. VAT</dt><dd>${{ '{:,.2f}'.format(boq_totals.total_excl_vat) }}</dd>
+    <dt>VAT ({{ '%g'|format(boq_totals.vat_pct) }}%)</dt><dd>${{ '{:,.2f}'.format(boq_totals.vat) }}</dd>
+    <dt><strong>Total Incl. VAT (USD)</strong></dt><dd><strong>${{ '{:,.2f}'.format(boq_totals.total_incl_vat) }}</strong></dd>
   </dl>
   {% endif %}
 
-  <div class="section-label">Task status</div>
-  <div class="table-wrap"><table><thead><tr><th>Task</th><th>Type</th><th>Mapped document</th><th>Status</th></tr></thead><tbody>
-    {% for t in workspace.tasks %}<tr><td>{{ t.title }}</td><td>{{ t.kind }}</td>
-      <td>{{ t.document.name if t.document_id else '—' }}</td><td>{{ t.status|title }}</td></tr>{% endfor %}
-  </tbody></table></div>
+  <div class="section-label">4. Extracted tender requirement traceability</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Code</th><th>Category</th><th>Requirement</th><th>Source &amp; Page</th></tr></thead>
+      <tbody>
+        {% for r in requirements %}
+        <tr>
+          <td><strong>{{ r.requirement_code or '—' }}</strong></td>
+          <td>{{ r.category }}</td>
+          <td>{{ r.description[:300] }}</td>
+          <td>{{ r.evidence[:180] }}{% if r.page_number %} (p.{{ r.page_number }}){% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 
-  <div class="section-label">Tender requirement references</div>
-  <div class="table-wrap"><table><thead><tr><th>Category</th><th>Requirement</th><th>Source</th></tr></thead><tbody>
-    {% for r in requirements %}<tr><td>{{ r.category }}</td><td>{{ r.description[:300] }}</td><td>{{ r.evidence[:180] }}</td></tr>{% endfor %}
-  </tbody></table></div>
-
-  <div class="section-label">Working notes</div><p>{{ workspace.notes or 'None recorded.' }}</p>
-  <div class="section-label">Important dates</div><p>{{ workspace.important_dates or 'None recorded.' }}</p>
-  <div class="alert warn">This report is a preparation aid. Confirm all requirements with the procuring entity and complete the official submission yourself.</div>
+  <div class="section-label">Working notes &amp; important dates</div>
+  <p>{{ workspace.notes or 'None recorded.' }}</p>
+  <p>{{ workspace.important_dates or '' }}</p>
+  <div class="alert warn">This Bid Pack is a preparation aid. Confirm all requirements with the procuring entity and complete the official submission yourself.</div>
 </div>
 {% endblock %}
