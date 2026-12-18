@@ -7,6 +7,7 @@ from pathlib import Path
 
 from flask import Flask, g, jsonify, render_template, request, session
 from flask_login import current_user
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config, BASE_DIR
 
@@ -31,6 +32,7 @@ DEFAULT_CATEGORIES = [
 def create_app(config_class=Config):
     app = Flask(__name__, instance_relative_config=False, template_folder="templates", static_folder="static")
     app.config.from_object(config_class)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
     app.jinja_env.filters["rich"] = render_markdown
 
     upload_folder = Path(app.config["UPLOAD_FOLDER"])
@@ -110,6 +112,37 @@ def create_app(config_class=Config):
                 for k, n, d, m in DEFAULT_CATEGORIES
             )
             db.session.commit()
+
+        # Bootstrap admin account from environment variables if configured
+        admin_email = (os.getenv("ADMIN_EMAIL") or "").strip().lower()
+        admin_pw = os.getenv("ADMIN_PASSWORD") or ""
+        if admin_email and admin_pw:
+            from werkzeug.security import generate_password_hash
+            from .models import User, utcnow
+
+            existing_admin = db.session.query(User).filter_by(email=admin_email).first()
+            if existing_admin is None:
+                db.session.add(User(
+                    email=admin_email,
+                    full_name=os.getenv("ADMIN_NAME", "Vouch Administrator"),
+                    password_hash=generate_password_hash(admin_pw, method="pbkdf2:sha256:260000"),
+                    role="admin",
+                    created_at=utcnow(),
+                ))
+                db.session.commit()
+            elif existing_admin.role != "admin":
+                existing_admin.role = "admin"
+                db.session.commit()
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), geolocation=(), microphone=(self)")
+        if request.is_secure:
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        return response
 
     # ---- blueprints ----
     from .routes.auth import auth_bp

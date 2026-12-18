@@ -79,3 +79,8 @@ class Config:
 
     TESTING = False
     WTF_CSRF_ENABLED = False  # No Flask-WTF; CSRF handled explicitly for state-changing routes
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE", False)
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = "Lax"

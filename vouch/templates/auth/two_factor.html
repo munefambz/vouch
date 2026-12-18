@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Two-factor verification{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="eyebrow">Google Authenticator</div>
+    <h1 style="margin-top:6px">Enter 6-digit code</h1>
+    <p class="muted">Open Google Authenticator and enter the verification code for your Vouch account.</p>
+    <form method="post" class="stack" style="margin-top:var(--space-4)">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-row">
+        <label for="code">Authenticator code</label>
+        <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9\s]{6,8}" maxlength="8" autocomplete="one-time-code" required autofocus placeholder="123456">
+      </div>
+      <button class="btn btn-primary" type="submit" style="width:100%">Verify &amp; sign in</button>
+    </form>
+    <p class="muted" style="margin-top:var(--space-4);font-size:13px;text-align:center">
+      <a href="{{ url_for('auth.login') }}">Back to sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

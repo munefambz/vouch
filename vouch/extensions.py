@@ -56,6 +56,10 @@ def _ensure_columns(engine) -> None:
     """Safely add new columns to existing SQLite/Postgres tables without a full migration tool."""
     insp = inspect(engine)
     additions = {
+        "users": [
+            ("totp_secret", "VARCHAR(64) NOT NULL DEFAULT ''"),
+            ("totp_enabled", "BOOLEAN NOT NULL DEFAULT FALSE"),
+        ],
         "tender_requirements": [
             ("requirement_code", "VARCHAR(32) NOT NULL DEFAULT ''"),
             ("page_number", "INTEGER"),

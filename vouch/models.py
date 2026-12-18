@@ -46,6 +46,8 @@ class User(Base, UserMixin):
     full_name: Mapped[str] = mapped_column(String(160), nullable=False, default="")
     role: Mapped[str] = mapped_column(String(32), nullable=False, default="user")  # user | admin
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    totp_secret: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     last_login_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
 

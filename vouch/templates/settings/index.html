@@ -33,4 +33,26 @@
     <div class="alert warn">AI processing is used for tender extraction, matching and the assistant. Avoid uploading unnecessary personal information.</div>
   </div>
 </div>
+
+<div class="card" style="margin-top:var(--space-4)">
+  <div class="card-head">
+    <div>
+      <h3>Two-Factor Authentication (Google Authenticator)</h3>
+      <div class="card-sub">Protect your account and admin access with a 6-digit TOTP code.</div>
+    </div>
+    <span class="badge {{ 'success' if user.totp_enabled else 'warning' }}">
+      {{ 'Enabled' if user.totp_enabled else 'Not enabled' }}
+    </span>
+  </div>
+  {% if user.totp_enabled %}
+    <form method="post" action="{{ url_for('auth.two_factor_disable') }}" class="filters">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-row"><label>Current password</label><input type="password" name="password" required></div>
+      <div class="form-row"><label>6-digit Google Authenticator code</label><input type="text" name="code" inputmode="numeric" maxlength="8" required placeholder="123456"></div>
+      <div class="form-row"><label>&nbsp;</label><button class="btn btn-danger" type="submit">Disable 2FA</button></div>
+    </form>
+  {% else %}
+    <a class="btn btn-primary" href="{{ url_for('auth.two_factor_setup') }}">Set up Google Authenticator (2FA)</a>
+  {% endif %}
+</div>
 {% endblock %}
