@@ -100,6 +100,11 @@
         <button class="icon-pill-btn" id="mobile-close" type="button" aria-label="Close navigation">{{ icon('x') }}</button>
       </div>
       <div class="mobile-nav-links">
+        <div class="seg-toggle" role="group" aria-label="Language selector" style="margin-bottom:8px;justify-content:center">
+          {% for code, label in [('en', 'English'), ('sn', 'ChiShona'), ('nd', 'IsiNdebele')] %}
+            <a class="seg-btn {{ 'active' if lang == code }}" href="{{ url_for('main.set_language', code=code) }}" style="width:auto;padding:0 12px;display:grid;place-items:center;font-size:12px">{{ label }}</a>
+          {% endfor %}
+        </div>
         {% for label, href, prefixes in nav_items %}
           {% set active = prefixes|select('in', request.path)|list|length > 0 %}
           <a class="top-tab {{ 'active' if active }}" href="{{ href }}">{{ label }}</a>

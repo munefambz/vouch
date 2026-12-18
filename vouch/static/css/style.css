@@ -48,7 +48,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
+html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; }
 body {
   background: var(--bg);
   color: var(--text);
@@ -300,6 +300,10 @@ small, .muted { color: var(--text-2); }
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
+.compliance-grid {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+.dash-card, .card { min-width: 0; max-width: 100%; }
 .dash-card {
   background: var(--surface);
   border-radius: var(--radius);
@@ -1096,12 +1100,28 @@ pre { background: var(--shell); padding: 14px; border-radius: var(--radius-md); 
 }
 @media (max-width: 760px) {
   body { padding: 0; }
-  .app-shell { border-radius: 0; min-height: 100vh; }
-  .topbar { padding: 14px 18px; }
-  .content { padding: 12px 18px 28px; }
-  .kpi-grid, .viz-grid, .secondary-grid, .grid-2, .grid-3, .grid-4, .steps, .assistant-shell {
-    grid-template-columns: 1fr;
+  .app-shell { border-radius: 0; min-height: 100vh; max-width: 100%; overflow-x: hidden; }
+  .topbar { padding: 12px 14px; gap: 8px; }
+  .topbar-actions { gap: 6px; }
+  .topbar-actions .seg-toggle { display: none; }
+  .icon-pill-btn, .avatar-pill-btn { width: 36px; height: 36px; }
+  .brand-name { font-size: 18px; }
+  .content { padding: 12px 14px 28px; }
+  .dash-header-row h1 { font-size: 24px; }
+  .page-head h1 { font-size: 24px; }
+  .card, .dash-card { padding: 16px; border-radius: 20px; }
+  .auth-card { padding: 24px 18px; border-radius: 22px; }
+  .simple-hero { padding: 22px 18px; }
+  .simple-hero h2 { font-size: 22px; }
+  .kpi-grid, .viz-grid, .secondary-grid, .compliance-grid, .grid-2, .grid-3, .grid-4, .steps, .assistant-shell {
+    grid-template-columns: minmax(0, 1fr);
   }
+  .filters .form-row { min-width: 0; width: 100%; }
+  .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .chat-panel { height: 66vh; min-height: 380px; }
+  .composer-wrap { padding: 10px 12px 14px; }
+  .chat-scroll { padding: 16px 14px; }
+  .msg { max-width: 92%; }
   .kv { grid-template-columns: 1fr; gap: 2px; }
 }
 @media print {
