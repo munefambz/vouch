@@ -5,8 +5,15 @@
 {% block content %}
 <div class="page-head">
   <div><div class="eyebrow">Document centre</div><h1 style="margin-top:4px">Business documents</h1>
-  <p>Upload what you have. Only an authorised user can confirm authenticity and correctness.</p></div>
+  <p>Upload your compliance files and confirm them yourself — no admin approval is required.</p></div>
   <a class="btn btn-primary" href="{{ url_for('documents.upload') }}">{{ icon('upload') }} Upload document</a>
+</div>
+
+<div class="alert info compact" style="margin-bottom:var(--space-4)">
+  <strong>How document status works:</strong> Winning a tender depends on having valid, up-to-date documents.
+  <strong>Unverified</strong> means you uploaded the file and have not confirmed it yet — review it and click <strong>Verify</strong> yourself (no admin wait needed).
+  <strong>Verified</strong> means you confirmed it is current and ready for bids.
+  <strong>Expired</strong> means the certificate has passed its expiry date and must be replaced before bidding.
 </div>
 
 <div class="tabs">
@@ -35,13 +42,11 @@
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button class="btn btn-sm" type="submit" title="Read document notes">{{ icon('spark') }} AI metadata</button>
             </form>
-            {% if current_user.role == 'admin' %}
             <form method="post" action="{{ url_for('documents.verify', doc_id=d.id) }}" style="display:inline">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <input type="hidden" name="decision" value="{{ 'unverified' if d.verification_status == 'verified' else 'verified' }}">
               <button class="btn btn-sm" type="submit">{{ 'Undo verification' if d.verification_status == 'verified' else 'Verify' }}</button>
             </form>
-            {% endif %}
             <form method="post" action="{{ url_for('documents.delete', doc_id=d.id) }}" style="display:inline" data-confirm="Remove this document?">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button class="btn btn-sm btn-danger" type="submit">{{ icon('x') }}</button>
