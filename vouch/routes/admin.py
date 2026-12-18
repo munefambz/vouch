@@ -13,7 +13,7 @@ from ..services.audit import audit
 from ..services.tenders import import_manual_tender, sync_praz
 from .helpers import admin_required, parse_date
 
-admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+admin_bp = Blueprint("admin", __name__, url_prefix="/muridzi")
 
 
 @admin_bp.route("")

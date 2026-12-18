@@ -24,9 +24,10 @@ def test_dashboard_requires_login(client):
 
 
 def test_admin_pages(admin_client):
-    for path in ["/admin", "/admin/import", "/admin/logs", "/admin/status"]:
+    for path in ["/muridzi", "/muridzi/import", "/muridzi/logs", "/muridzi/status"]:
         response = admin_client.get(path)
         assert response.status_code == 200, f"{path} returned {response.status_code}"
+    assert admin_client.get("/admin").status_code == 404
 
 
 def test_demo_guard(admin_client):
@@ -35,7 +36,7 @@ def test_demo_guard(admin_client):
 
     c = app.test_client()
     c.post("/auth/login", data={"email": "demo@vouch.local", "password": "DemoPass1234"})
-    assert c.get("/admin").status_code == 403
+    assert c.get("/muridzi").status_code == 403
 
 
 def test_no_fake_ai_when_unconfigured(demo_client):

@@ -41,7 +41,7 @@
           <a class="top-tab {{ 'active' if active }}" href="{{ href }}">{{ label }}</a>
         {% endfor %}
         {% if current_user.role == 'admin' %}
-          <a class="top-tab {{ 'active' if request.path.startswith('/admin') }}" href="{{ url_for('admin.dashboard') }}">{{ t('nav_admin') }}</a>
+          <a class="top-tab {{ 'active' if request.path.startswith('/muridzi') }}" href="{{ url_for('admin.dashboard') }}">{{ t('nav_admin') }}</a>
         {% endif %}
       </nav>
     {% else %}
@@ -105,7 +105,7 @@
           <a class="top-tab {{ 'active' if active }}" href="{{ href }}">{{ label }}</a>
         {% endfor %}
         {% if current_user.role == 'admin' %}
-          <a class="top-tab {{ 'active' if request.path.startswith('/admin') }}" href="{{ url_for('admin.dashboard') }}">Admin</a>
+          <a class="top-tab {{ 'active' if request.path.startswith('/muridzi') }}" href="{{ url_for('admin.dashboard') }}">{{ t('nav_admin') }}</a>
         {% endif %}
       </div>
     </div>
