@@ -21,6 +21,9 @@ def test_login_and_workspace_pages(demo_client):
 
 def test_dashboard_requires_login(client):
     assert client.get("/overview", follow_redirects=False).status_code in (302, 401)
+    m = client.get("/muridzi", follow_redirects=False)
+    assert m.status_code == 302
+    assert "/muridzi/login" in m.location
 
 
 def test_admin_pages(admin_client):

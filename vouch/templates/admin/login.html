@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Muridzi Sign In{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="eyebrow">Restricted access</div>
+    <h1 style="margin-top:6px">Muridzi Sign In</h1>
+    <p class="muted">Sign in with your administrator credentials to access platform operations.</p>
+    <form method="post" class="stack" style="margin-top:var(--space-4)">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-row">
+        <label for="email">Admin email</label>
+        <input id="email" name="email" type="email" required autocomplete="username" autofocus>
+      </div>
+      <div class="form-row">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary" type="submit" style="width:100%">Sign in to Muridzi</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
